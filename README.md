@@ -39,6 +39,40 @@ Non-Nix assets that aren't flake-parts modules live in `secrets/`,
 `modules/home/assets/{dotfiles,nvim,yazi}/` (source-path references for
 the corresponding home modules).
 
+### Desktop shell and login
+
+Desktop hosts use the native Noctalia v5 shell and Noctalia Greeter. Hyprland
+and its portal use upstream's complete package overlays, scoped to desktop
+hosts; Home Manager shares those packages with NixOS. Umbriel is a separate
+compositor and is not enabled.
+
+[`modules/home/assets/noctalia/settings.json`](./modules/home/assets/noctalia/settings.json)
+contains v5 settings expressed as JSON for Nix to generate and validate
+`~/.config/noctalia/config.toml`. This replaces the v4 JSON configuration and
+plugin registry. Polkit, privacy indicators, screenshots, and battery warnings
+now use built-in features. The old timer plugin has no configured v5 replacement;
+v4 plugins cannot be reused. The recording plugin UI is not ported; `wf-recorder`
+remains installed for manual recording. Print opens the built-in screenshot editor;
+Shift+Print copies OCR text from a selected region.
+
+UI changes persist in `~/.local/state/noctalia/settings.toml` and override the
+declared settings, including wallpaper selection. `noctalia-settings-dump`
+exports the merged TOML and `noctalia-settings-diff` compares it with the declared
+file. Edit the JSON asset to persist declarative changes; remove corresponding
+state overrides while Noctalia is stopped to restore declarative values.
+
+Noctalia automatically syncs appearance and output settings to the greeter using
+its constrained Polkit helper. Only the primary local user is authorized for
+passwordless appearance sync. Session selection and authentication remain
+declarative; fingerprint login starts with an empty password submission when
+`services.greeter.fingerprint` is enabled. The existing greetd PAM and TPM keyring
+integration are preserved. Hypridle still owns the lock/DPMS/suspend timers.
+
+After building, activate locally with `nh os switch .#<host>` and test logout,
+password and fingerprint login, docked/HiDPI outputs, locking, and suspend/resume.
+V5 handles fingerprint re-arming itself; the v4 `restartAuth` fork is gone.
+These hardware-dependent paths require a live session test.
+
 ### Updating local packages
 
 `nix develop` provides `nix-update`. For packages with a conventional GitHub

@@ -351,7 +351,7 @@ in
       services.udisks2.enable = true;
       programs.dconf.enable = true;
 
-      # ReGreet needs accountsservice for its user list, or it falls back to an unstyled form.
+      # The greeter uses accountsservice for its user list.
       services.accounts-daemon.enable = true;
 
       hm.imports = [ flakeCfg.flake.homeModules.onepassword ];

@@ -37,46 +37,19 @@ in
         fi
       '';
 
-      # quickshell's config-path discovery is broken, so pass --pid. The wrapper's
-      # QS_CONFIG_PATH conflicts with --pid, and the wrapped binary is renamed, so
-      # match on the cmdline.
-      noctaliaIpc = pkgs.writeShellScript "noctalia-ipc" ''
-        export QS_CONFIG_PATH=
-        exec noctalia-shell ipc --pid "$(pgrep -fxo '.*/bin/quickshell')" "$@"
-      '';
+      noctaliaIpc = "${lib.getExe config.programs.noctalia.package} msg";
 
-      # Before sleep: DPMS on so the panel suspends lit. Idle-suspending with DPMS
-      # already off (lock 300s, dpms off 310s, suspend 900s) resumes to a black
-      # screen that `dpms on` can't recover; lid suspends with it on are fine.
+      # Keep DPMS on across sleep: this avoids the xe black-screen-on-resume bug.
       beforeSleepHook = pkgs.writeShellScript "noctalia-before-sleep" ''
         ${dpms "on"} || true
-        exec ${noctaliaIpc} call lockScreen lock
+        exec ${noctaliaIpc} session lock
       '';
-
-      # After resume: DPMS on first so the lock screen is visible, then wait for the
-      # Goodix reader (the kernel re-enumerates it 3-8s after PrepareForSleep), then
-      # re-arm fingerprint auth. Best-effort so a failure can't strand the lock.
+      # v5 handles fingerprint re-arming via logind's PrepareForSleep itself.
       afterSleepHook = pkgs.writeShellScript "noctalia-after-sleep" ''
         ${dpms "on"} || true
-
-        # 30 × 0.3s = 9s budget — covers observed 3–8s post-resume
-        # Goodix USB re-enumeration window with margin.
-        for _ in {1..30}; do
-          out=$(${pkgs.systemd}/bin/busctl --system call \
-            net.reactivated.Fprint \
-            /net/reactivated/Fprint/Manager \
-            net.reactivated.Fprint.Manager \
-            GetDevices 2>/dev/null) || out=""
-          case "$out" in
-            *Device*) break ;;
-          esac
-          sleep 0.3
-        done
-
-        ${noctaliaIpc} call lockScreen restartAuth || true
       '';
 
-      # Shared by the static config and the darkModeChange hook so they can't drift.
+      # Shared by the static config and the theme hook so they cannot drift.
       hyprTheme = palette: {
         general.col = {
           active_border = {
@@ -95,54 +68,31 @@ in
         ${hyprctl} eval ${lib.escapeShellArg "hl.config(${toLua (hyprTheme palette)})"}
       '';
 
-      # Re-seeded from the asset on every activation; runtime changes last until the
-      # next switch. Persist them with `noctalia-settings-apply` into the asset.
+      # v5 keeps UI overrides separately in ~/.local/state/noctalia/settings.toml.
       noctaliaSettings =
-        let
-          asset = builtins.fromJSON (builtins.readFile ./assets/noctalia/settings.json);
-        in
-        (pkgs.formats.json { }).generate "noctalia-settings.json" (
-          asset
-          // {
-            # Merge per field so other hooks in the asset survive.
-            hooks = (asset.hooks or { }) // {
-              enabled = true;
-              # `$1` is substituted before `sh -lc`, so this must be a command, not a path.
-              darkModeChange = /* bash */ ''
-                if [ "$1" = "true" ]; then
+        lib.recursiveUpdate (builtins.fromJSON (builtins.readFile ./assets/noctalia/settings.json))
+          {
+            wallpaper = {
+              directory = "${config.home.homeDirectory}/Pictures/Wallpapers";
+              default.path = "${config.home.homeDirectory}/Pictures/Wallpapers/wallpaper-dark.png";
+            };
+            hooks = {
+              started = /* bash */ ''
+                if [ "$(${noctaliaIpc} theme-mode-get)" = "light" ]; then
+                  ${hyprThemeCmd light}
+                else
+                  ${hyprThemeCmd dark}
+                fi
+              '';
+              theme_mode_changed = /* bash */ ''
+                if [ "$NOCTALIA_THEME_MODE" = "dark" ]; then
                   ${hyprThemeCmd dark}
                 else
                   ${hyprThemeCmd light}
                 fi
               '';
-              # Feed the greeter a blurred copy; it picks it up on its next start.
-              wallpaperChange = /* bash */ ''
-                ${pkgs.imagemagick}/bin/magick "$1" -blur 0x16 \
-                  /var/lib/regreet/background.png 2>/dev/null || true
-              '';
             };
-            # noctalia reads these via QML FileView, which doesn't expand `~`.
-            wallpaper = (asset.wallpaper or { }) // {
-              directory = "${config.home.homeDirectory}/Pictures/Wallpapers";
-            };
-            general =
-              let
-                g = asset.general or { };
-                expandTilde =
-                  v: if lib.hasPrefix "~/" v then "${config.home.homeDirectory}/${lib.removePrefix "~/" v}" else v;
-              in
-              g // lib.optionalAttrs (g ? avatarImage) { avatarImage = expandTilde g.avatarImage; };
-          }
-        );
-
-      # Same re-seed-on-activation semantics as settings.json.
-      noctaliaPlugins = (pkgs.formats.json { }).generate "noctalia-plugins.json" (
-        builtins.fromJSON (builtins.readFile ./assets/noctalia/plugins.json)
-      );
-
-      # ipcFilter also unwraps the `state all` envelope.
-      stripFilter = "del(.hooks.darkModeChange) | del(.settingsVersion)";
-      ipcFilter = ".settings | ${stripFilter}";
+          };
 
     in
     {
@@ -156,12 +106,6 @@ in
         xwayland.enable = true;
         # Must be false under UWSM; HM's session target conflicts with it.
         systemd.enable = false;
-
-        # hyprbars, hyprgrass and hypr-dynamic-cursors don't build against nixpkgs'
-        # Hyprland 0.55; re-enable once the packaged plugins catch up.
-        plugins = with pkgs.hyprlandPlugins; [
-          # hypr-dynamic-cursors
-        ];
 
         # Each attribute renders as `hl.<name>(...)`; lists render one call per element.
         settings = {
@@ -434,6 +378,14 @@ in
                 size = "600 500";
               }
               {
+                match.class = "dev.noctalia.Noctalia";
+                float = true;
+                size = [
+                  1080
+                  920
+                ];
+              }
+              {
                 match.title = "Picture-in-Picture";
                 float = true;
               }
@@ -442,16 +394,17 @@ in
           # Blur the noctalia bar/panel/launcher backgrounds.
           layer_rule = {
             name = "noctalia";
-            match.namespace = "noctalia-background-.*$";
+            match.namespace = "^noctalia-(bar-.+|notification|dock|panel|attached-panel|osd|window-switcher)$";
             ignore_alpha = 0.5;
             blur = true;
             blur_popups = true;
+            no_anim = true;
           };
         };
 
         extraConfig = /* lua */ ''
           local mod = "ALT"
-          local ipc = ${toLua "${noctaliaIpc} call"}
+          local ipc = ${toLua noctaliaIpc}
           local hypr_reload = ${toLua "${hyprReload}"}
 
           local exec = hl.dsp.exec_cmd
@@ -511,7 +464,7 @@ in
 
           -- Alt+Space stays on vicinae for its dmenu mode.
           hl.bind(mod .. " + Return", exec("uwsm-app -- kitty"))
-          hl.bind("SUPER + Space", noctalia("launcher toggle"))
+          hl.bind("SUPER + Space", noctalia("panel-toggle launcher"))
           hl.bind(mod .. " + Space", exec("vicinae toggle"))
 
           ${lib.optionalString (lib.attrByPath [ "programs" "hex" "enable" ] false config) ''
@@ -521,14 +474,14 @@ in
             hl.bind("F9", hl.dsp.global("anomaly.hex:capture-F9"))
           ''}
 
-          hl.bind("SUPER + d", noctalia("darkMode toggle"))
+          hl.bind("SUPER + d", noctalia("theme-mode-toggle"))
           hl.bind("SUPER + r", exec(hypr_reload))
 
-          hl.bind(mod .. " + CTRL + q", noctalia("lockScreen lock"))
-          hl.bind("SUPER + l", noctalia("lockScreen lock"))
+          hl.bind(mod .. " + CTRL + q", noctalia("session lock"))
+          hl.bind("SUPER + l", noctalia("session lock"))
 
-          hl.bind("Print", noctalia("plugin:screen-shot-and-record screenshot"))
-          hl.bind("SHIFT + Print", noctalia("plugin:screen-shot-and-record ocr"))
+          hl.bind("Print", noctalia("screenshot-region"))
+          hl.bind("SHIFT + Print", hl.dsp.exec_cmd("screenshot-ocr"))
 
           -- Mirrors macOS Cmd+Shift+4/5; CTRL copies to the clipboard.
           hl.bind(mod .. " + SHIFT + 4", exec("screenshot region file"))
@@ -536,9 +489,9 @@ in
           hl.bind(mod .. " + SHIFT + 5", exec("screenshot screen file"))
           hl.bind(mod .. " + SHIFT + CTRL + 5", exec("screenshot screen clipboard"))
 
-          hl.bind(mod .. " + SHIFT + e", noctalia("sessionMenu toggle"))
+          hl.bind(mod .. " + SHIFT + e", noctalia("panel-toggle session"))
           -- alt-c is the clipboard, so close lives on alt-w.
-          hl.bind(mod .. " + c", noctalia("launcher clipboard"))
+          hl.bind(mod .. " + c", noctalia("panel-toggle clipboard"))
           hl.bind(mod .. " + w", hl.dsp.window.close())
 
           hl.bind(mod .. " + SHIFT + semicolon", hl.dsp.submap("service"))
@@ -562,18 +515,18 @@ in
           hl.bind(mod .. " + SHIFT + 0", hl.dsp.window.move({ workspace = "name:0" }))
 
           -- locked: also fires on the lock screen.
-          hl.bind("XF86AudioMute", noctalia("volume muteOutput"), { locked = true })
-          hl.bind("XF86AudioMicMute", noctalia("volume muteInput"), { locked = true })
+          hl.bind("XF86AudioMute", noctalia("volume-mute"), { locked = true })
+          hl.bind("XF86AudioMicMute", noctalia("mic-mute"), { locked = true })
 
           -- On release, so chords like Super+L don't also open the launcher.
-          hl.bind("SUPER + SUPER_L", noctalia("launcher toggle"), { release = true })
+          hl.bind("SUPER + SUPER_L", noctalia("panel-toggle launcher"), { release = true })
 
           hl.bind(mod .. " + SHIFT + minus", hl.dsp.window.resize({ x = -50, y = 0, relative = true }), { repeating = true })
           hl.bind(mod .. " + SHIFT + equal", hl.dsp.window.resize({ x = 50, y = 0, relative = true }), { repeating = true })
-          hl.bind("XF86AudioRaiseVolume", noctalia("volume increase"), { repeating = true })
-          hl.bind("XF86AudioLowerVolume", noctalia("volume decrease"), { repeating = true })
-          hl.bind("XF86MonBrightnessUp", noctalia("brightness increase"), { repeating = true })
-          hl.bind("XF86MonBrightnessDown", noctalia("brightness decrease"), { repeating = true })
+          hl.bind("XF86AudioRaiseVolume", noctalia("volume-up"), { repeating = true })
+          hl.bind("XF86AudioLowerVolume", noctalia("volume-down"), { repeating = true })
+          hl.bind("XF86MonBrightnessUp", noctalia("brightness-up"), { repeating = true })
+          hl.bind("XF86MonBrightnessDown", noctalia("brightness-down"), { repeating = true })
 
           -- alt-shift-semicolon
           hl.define_submap("service", function()
@@ -598,48 +551,20 @@ in
           -- Apps go through uwsm-app so each gets its own scope in app.slice
           -- (https://wiki.hypr.land/Useful-Utilities/Systemd-start/).
           hl.on("hyprland.start", function()
-            -- Upstream deprecated noctalia's systemd startup.
-            hl.exec_cmd("uwsm-app -- noctalia-shell")
+            -- UWSM owns the shell's application scope.
+            hl.exec_cmd("uwsm-app -- noctalia")
             hl.exec_cmd("uwsm-app -- 1password --silent")
           end)
         '';
       };
 
-      # Started from exec-once; upstream deprecated its systemd unit.
-      programs.noctalia-shell.enable = true;
+      programs.noctalia = {
+        enable = true;
+        settings = noctaliaSettings;
+      };
 
-      home.activation.noctaliaSettingsBootstrap = lib.hm.dag.entryAfter [ "writeBoundary" ] /* bash */ ''
-        cfg="$HOME/.config/noctalia/settings.json"
-        $DRY_RUN_CMD mkdir -p "$(dirname "$cfg")"
-        # Always replace — settings.json is treated as ephemeral.
-        # Asset is the source of truth; runtime mutations live until
-        # the next nixos-rebuild switch or reboot. To persist a
-        # runtime change, capture it via `noctalia-settings-dump`,
-        # edit the asset, commit, rebuild.
-        $DRY_RUN_CMD rm -f "$cfg"
-        $DRY_RUN_CMD install -m 644 ${noctaliaSettings} "$cfg"
-      '';
-
-      home.activation.noctaliaPluginsBootstrap = lib.hm.dag.entryAfter [ "writeBoundary" ] /* bash */ ''
-        cfg="$HOME/.config/noctalia/plugins.json"
-        $DRY_RUN_CMD mkdir -p "$(dirname "$cfg")"
-        $DRY_RUN_CMD rm -f "$cfg"
-        $DRY_RUN_CMD install -m 644 ${noctaliaPlugins} "$cfg"
-      '';
-
-      # So the wallpaper picker doesn't report a missing directory on fresh installs.
       home.activation.makeWallpapersDir = lib.hm.dag.entryAfter [ "writeBoundary" ] /* bash */ ''
-        $DRY_RUN_CMD mkdir -p $HOME/Pictures/Wallpapers
-      '';
-
-      # Keep the greeter background current on first boot (before noctalia's hook has
-      # fired) and when the wallpaper changes outside noctalia.
-      home.activation.seedGreeterBackground = lib.hm.dag.entryAfter [ "writeBoundary" ] /* bash */ ''
-        src="$HOME/Pictures/Wallpapers/wallpaper-dark.png"
-        dst="/var/lib/regreet/background.png"
-        if [ -f "$src" ] && [ -w "$dst" ]; then
-          $DRY_RUN_CMD ${pkgs.imagemagick}/bin/magick "$src" -blur 0x16 "$dst" 2>/dev/null || true
-        fi
+        $DRY_RUN_CMD mkdir -p "$HOME/Pictures/Wallpapers"
       '';
 
       programs.ghostty.enable = true;
@@ -651,7 +576,7 @@ in
         systemd.target = "graphical-session.target";
       };
 
-      # No hyprpolkitagent: noctalia's polkit-agent plugin (plugins.json) handles auth.
+      # Noctalia v5 provides the polkit agent directly.
 
       # Profiles come from the per-host displays-* modules.
       services.kanshi = {
@@ -665,7 +590,7 @@ in
         enable = true;
         settings = {
           general = {
-            lock_cmd = "${noctaliaIpc} call lockScreen lock";
+            lock_cmd = "${noctaliaIpc} session lock";
             before_sleep_cmd = "${beforeSleepHook}";
             after_sleep_cmd = "${afterSleepHook}";
             inhibit_sleep = 3;
@@ -673,7 +598,7 @@ in
           listener = [
             {
               timeout = 300;
-              on-timeout = "${noctaliaIpc} call lockScreen lock";
+              on-timeout = "${noctaliaIpc} session lock";
             }
             {
               timeout = 310;
@@ -736,14 +661,14 @@ in
           variant = "latte";
         })
 
-        # Tools noctalia's screen-shot-and-record plugin shells out to.
+        # Manual screenshots, OCR and recording tools.
         grim
         slurp
         swappy
         tesseract
         wf-recorder
 
-        # notify-send for noctalia plugin toasts.
+        # notify-send for local screenshot notifications.
         libnotify
 
         # Opened from noctalia's control-center panels.
@@ -757,46 +682,23 @@ in
           exec ${hyprDispatch "hl.dsp.exit()"}
         '')
 
-        # `diff` compares the store copy (not ~/.config, which noctalia rewrites) with
-        # live state; `dump`/`apply` print live state to paste into the asset.
+        # v5 exports TOML; UI changes live in its state directory.
         (writeShellScriptBin "noctalia-settings-dump" ''
-          set -eu
-          # `-S` sorts keys so successive dumps produce diff-stable
-          # output regardless of noctalia's internal emission order.
-          ${noctaliaIpc} call state all | ${pkgs.jq}/bin/jq -S '${ipcFilter}'
-        '')
-        # Like dump, but rewrites absolute paths back to the asset's `~/` form.
-        (writeShellScriptBin "noctalia-settings-apply" ''
-          set -eu
-          ${noctaliaIpc} call state all \
-            | ${pkgs.jq}/bin/jq -S '${ipcFilter}
-                | .wallpaper.directory |= sub("^"+env.HOME+"/"; "~/")
-                | if .general.avatarImage? then
-                    .general.avatarImage |= sub("^"+env.HOME+"/"; "~/")
-                  else . end'
+          exec ${lib.getExe config.programs.noctalia.package} config export merged
         '')
         (writeShellScriptBin "noctalia-settings-diff" ''
-          set -eu
-          # Compare the Nix-store derivation (asset + Nix-side overlays)
-          # against the live IPC state — NOT $HOME/.config/noctalia/settings.json,
-          # which noctalia mutates at runtime and would always match IPC.
-          ${pkgs.diffutils}/bin/diff -u --label declarative --label runtime \
-            <(${pkgs.jq}/bin/jq -S '${stripFilter}' "${noctaliaSettings}") \
-            <(${noctaliaIpc} call state all | ${pkgs.jq}/bin/jq -S '${ipcFilter}') \
-            || true
+          exec ${pkgs.diffutils}/bin/diff -u --label declarative --label runtime \
+            ${config.xdg.configFile."noctalia/config.toml".source} \
+            <(${lib.getExe config.programs.noctalia.package} config export merged)
         '')
-
-        # plugins.json has no IPC accessor; the file itself is the runtime state.
-        (writeShellScriptBin "noctalia-plugins-dump" ''
-          set -eu
-          ${pkgs.jq}/bin/jq -S '.' "$HOME/.config/noctalia/plugins.json"
-        '')
-        (writeShellScriptBin "noctalia-plugins-diff" ''
-          set -eu
-          ${pkgs.diffutils}/bin/diff -u --label asset --label runtime \
-            <(${pkgs.jq}/bin/jq -S '.' "${./assets/noctalia/plugins.json}") \
-            <(${pkgs.jq}/bin/jq -S '.' "$HOME/.config/noctalia/plugins.json") \
-            || true
+        (writeShellScriptBin "screenshot-ocr" ''
+          set -euo pipefail
+          capture=$(mktemp --suffix=.png)
+          trap 'rm -f "$capture"' EXIT
+          geometry=$(${pkgs.slurp}/bin/slurp) || exit 0
+          ${pkgs.grim}/bin/grim -g "$geometry" "$capture"
+          ${pkgs.tesseract}/bin/tesseract "$capture" stdout \
+            | ${pkgs.wl-clipboard-rs}/bin/wl-copy
         '')
 
         # `screen` captures only the focused output; bare grim stitches every output.

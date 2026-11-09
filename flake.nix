@@ -126,12 +126,12 @@
     rust-overlay.url = "github:oxalica/rust-overlay";
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Fork for the `lockScreen.restartAuth` IPC used by hyprland.nix's
-    # lock-before-sleep (fingerprint after resume). Revert once merged upstream.
-    noctalia.url = "github:kclejeune/noctalia-shell/kcl/restart-auth-support";
-    # Qt 6.12 breaks this pinned Noctalia/Quickshell; keep its working Qt until updated.
-    noctalia.inputs.nixpkgs.url = "github:nixos/nixpkgs/6510408d147d8c5e6d76043e899e9251756f6a75";
-    noctalia.inputs.noctalia-qs.inputs.treefmt-nix.follows = "treefmt-nix";
+    # Native v5 shell; keep upstream's nixpkgs for its binary cache.
+    noctalia.url = "github:noctalia-dev/noctalia";
+    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter";
+
+    hyprland.url = "github:hyprwm/Hyprland";
+    hyprland.inputs.nixpkgs.follows = "nixpkgs";
 
     base16.url = "github:SenchoPens/base16.nix";
     tinted-schemes = {
