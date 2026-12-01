@@ -558,6 +558,7 @@
                 final.llm-agents.chatgpt;
             boat = final.callPackage ./pkgs/boat/package.nix { };
             cb = final.callPackage ./pkgs/cb/package.nix { };
+            everystate = final.callPackage ./pkgs/everystate/package.nix { };
             instabox = final.callPackage ./pkgs/instabox/package.nix { };
             lizard-cli = final.callPackage ./pkgs/lizard-cli/package.nix { };
             mbx-cache = final.callPackage ./pkgs/mbx-cache/package.nix { };
@@ -718,6 +719,7 @@
               inherit (pkgs)
                 boat
                 cb
+                everystate
                 instabox
                 lizard-cli
                 mbx

@@ -74,6 +74,7 @@
           doxx
           dust
           eksctl
+          everystate
           fd
           ffmpeg
           findutils
