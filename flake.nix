@@ -476,6 +476,14 @@
                 final.aws-lc
                 final.zstd
               ];
+              # RustFS's release profile exhausts the GitHub runner while several
+              # large crates and the final LTO link overlap. Bound compilation
+              # concurrency and disable LTO for this package to cap peak memory.
+              env = (old.env or { }) // {
+                CARGO_BUILD_JOBS = "2";
+                CARGO_PROFILE_RELEASE_LTO = "false";
+                CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
+              };
             });
 
             # Brave was removed from nixpkgs; keep the last indexed release available.
