@@ -682,7 +682,10 @@ in
             }
             {
               timeout = 900;
-              on-timeout = "systemctl suspend";
+              # Recheck while idle so unplugging can still trigger suspend.
+              condition_cmd = "! ${pkgs.systemd}/bin/systemd-ac-power";
+              condition_retry = 30;
+              on-timeout = "${pkgs.systemd}/bin/systemctl suspend";
             }
           ];
         };
