@@ -1,0 +1,37 @@
+--- a/src/local_api.rs
++++ b/src/local_api.rs
+@@ -2385,12 +2385,6 @@
+                                 sample_rate: 16_000,
+                             }))
+                             .unwrap();
+-                        levels
+-                            .send(crate::dictation::service::DictationLevel {
+-                                rms_db: -20.0,
+-                                peak_db: -6.0,
+-                            })
+-                            .unwrap();
+                         held.push((next_id, levels, None));
+                         next_id += 1;
+                     }
+@@ -2398,11 +2392,19 @@
+                         id, audio, reply, ..
+                     } => {
+                         reply.send(Ok(())).unwrap();
+-                        let dictation = held
++                        let (_, levels, held_audio) = held
+                             .iter_mut()
+                             .find(|(held_id, _, _)| *held_id == id)
+                             .unwrap();
+-                        dictation.2 = Some(audio);
++                        *held_audio = Some(audio);
++                        // Both dictations have started, so pruning unobserved
++                        // subscriptions can no longer consume this sample.
++                        levels
++                            .send(crate::dictation::service::DictationLevel {
++                                rms_db: -20.0,
++                                peak_db: -6.0,
++                            })
++                            .unwrap();
+                         attached.send(id).unwrap();
+                     }
+                     DictationControl::Heartbeat { reply, .. } => reply.send(Ok(())).unwrap(),

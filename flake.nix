@@ -601,7 +601,12 @@
             mermaid-rs-renderer =
               inputs.mermaid-rs-renderer.packages.${prev.stdenv.hostPlatform.system}.default;
             # nixpkgs.hex is an unrelated hex-dump tool.
-            hex-dictation = inputs.hex-dictation.packages.${prev.stdenv.hostPlatform.system}.default;
+            hex-dictation =
+              inputs.hex-dictation.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs
+                (old: {
+                  # Keep the stream test's level samples out of subscription pruning.
+                  patches = (old.patches or [ ]) ++ [ ./pkgs/hex-dictation/stream-test-levels.patch ];
+                });
             # Upstream 1.33.0 still has the 1.32.2 release hashes; remove when fixed.
             smolvm =
               let
