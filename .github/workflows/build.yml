@@ -61,6 +61,17 @@ jobs:
             "$AGENT_TOOLSDIRECTORY" || true
           df -h /
 
+      # Sparkles release builds and Nix evaluation can overlap on the 16 GB runner.
+      - name: Add swap for x86_64 builds
+        if: matrix.system == 'x86_64-linux'
+        run: |
+          swapfile=/var/tmp/nix-build.swap
+          sudo install -m 0600 /dev/null "$swapfile"
+          sudo dd if=/dev/zero of="$swapfile" bs=64M count=256 status=none
+          sudo mkswap "$swapfile"
+          sudo swapon "$swapfile"
+          free -h
+
       - name: Install Nix
         uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
         with:
@@ -96,3 +107,9 @@ jobs:
             --eval-workers ${{ matrix.eval-workers }} \
             --eval-max-memory-size ${{ matrix.eval-max-memory }} \
             -j ${{ matrix.build-jobs }}
+
+      - name: Report memory pressure after build failure
+        if: failure() && matrix.system == 'x86_64-linux'
+        run: |
+          free -h
+          sudo dmesg | grep -Ei 'out of memory|oom-kill|killed process' || true
