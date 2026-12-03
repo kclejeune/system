@@ -37,7 +37,6 @@
     # llm-agents.inputs.nixpkgs.follows = "nixpkgs";
     llm-agents.inputs.systems.follows = "systems";
     llm-agents.inputs.flake-parts.follows = "flake-parts";
-    llm-agents.inputs.treefmt-nix.follows = "treefmt-nix";
 
     mr-boxington.url = "github:jdx/mr-boxington";
     mr-boxington.inputs.nixpkgs.follows = "nixpkgs";
