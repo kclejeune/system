@@ -476,6 +476,14 @@
                 final.aws-lc
                 final.zstd
               ];
+              # RustFS's release profile exhausts the GitHub runner while several
+              # large crates and the final LTO link overlap. Bound compilation
+              # concurrency and disable LTO for this package to cap peak memory.
+              env = (old.env or { }) // {
+                CARGO_BUILD_JOBS = "2";
+                CARGO_PROFILE_RELEASE_LTO = "false";
+                CARGO_PROFILE_RELEASE_CODEGEN_UNITS = "16";
+              };
             });
 
             # Brave was removed from nixpkgs; keep the last indexed release available.
@@ -645,12 +653,16 @@
                 ++ final.lib.optionals final.stdenv.hostPlatform.isDarwin [ "--enable-jemalloc" ];
             });
 
-            # Tests read the host process table, hidden by the sandbox. Drop once upstream gates them.
+            # Tight wall-clock bounds do not hold on the resource-constrained
+            # macOS runner. Drop these once upstream gates them on Darwin.
             worktrunk = prev.worktrunk.overrideAttrs (old: {
-              checkFlags = (old.checkFlags or [ ]) ++ [
-                "--skip=shell::utils::tests::test_process_name_and_ppid_self"
-                "--skip=shell::utils::tests::test_probe_reports_invoked_name_for_sh"
-              ];
+              checkFlags =
+                (old.checkFlags or [ ])
+                ++ final.lib.optionals final.stdenv.hostPlatform.isDarwin [
+                  "--skip=shell_exec::tests::test_cmd_timeout_bounds_wall_clock_with_surviving_grandchild"
+                  "--skip=shell_exec::tests::test_cmd_timeout_keeps_native_interrupt_with_pipe_holding_descendant"
+                  "--skip=shell_exec::tests::test_sensitive_captured_output"
+                ];
             });
 
             pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [

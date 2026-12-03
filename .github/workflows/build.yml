@@ -41,7 +41,8 @@ jobs:
             build-jobs: 2
           - system: aarch64-darwin
             runner: macos-15
-            timeout-minutes: 120
+            # Cold channel rollovers can rebuild both the system and standalone home.
+            timeout-minutes: 240
             # 7 GB total: one worker only, and two concurrent builds at most.
             eval-workers: 1
             eval-max-memory: 5120
