@@ -214,7 +214,23 @@ in
       };
 
       # The module (not just the package) opens the firewall for discovery.
-      programs.localsend.enable = true;
+      programs.localsend = {
+        enable = true;
+        # The Flutter wrapper in the pinned nixpkgs quotes its library paths literally.
+        package = pkgs.symlinkJoin {
+          name = "localsend-${pkgs.localsend.version}";
+          paths = [ pkgs.localsend ];
+          nativeBuildInputs = [ pkgs.makeWrapper ];
+          postBuild = ''
+            rm "$out/bin/localsend_app"
+            makeWrapper ${lib.getExe pkgs.localsend} "$out/bin/localsend_app" \
+              --prefix LD_LIBRARY_PATH : "${
+                lib.makeLibraryPath [ pkgs.zlib ]
+              }:${pkgs.localsend}/app/localsend/lib"
+          '';
+          inherit (pkgs.localsend) meta;
+        };
+      };
 
       # GUI libs for unpatched desktop binaries, on top of the nix-ld module's base set.
       programs.nix-ld.libraries = with pkgs; [
