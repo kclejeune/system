@@ -18,7 +18,7 @@ _: {
         "signal"
         "slack"
         "t3-code"
-        "orca"
+        # "orca"
       ];
       masApps = { };
     };
