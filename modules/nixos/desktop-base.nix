@@ -303,6 +303,8 @@ in
         pkgs.google-chrome
         pkgs.kitty
         pkgs.llm-agents.orca
+        pkgs.glib.bin
+        pkgs.libsecret
         pkgs.obsidian
         pkgs.pulseaudio
         pkgs.signal-desktop
