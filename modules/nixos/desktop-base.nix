@@ -118,11 +118,6 @@ in
       ];
       boot.consoleLogLevel = 0;
 
-      # --retain-splash holds the splash until cage draws (no fbcon flash); the
-      # leading `-` tolerates the re-run on switch after plymouth has exited.
-      systemd.services.plymouth-quit.serviceConfig.ExecStart =
-        lib.mkForce "-${lib.getExe' pkgs.plymouth "plymouth"} quit --retain-splash";
-
       # `editor = false` blocks cmdline edits that could bypass disk encryption.
       # mkDefault timeout so the ISO image can override it.
       boot.loader.timeout = lib.mkDefault 0;

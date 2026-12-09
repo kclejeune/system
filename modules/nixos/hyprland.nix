@@ -8,20 +8,12 @@ in
       config,
       lib,
       pkgs,
-      inputs,
       ...
     }:
     let
       theme = flakeCfg.flake.lib.mkTheme pkgs;
     in
     {
-      # Apply the complete upstream dependency set only to desktop hosts.
-      # Home Manager shares this pkgs instance, keeping compositor and portal aligned.
-      nixpkgs.overlays = [
-        inputs.hyprland.overlays.hyprland-packages
-        inputs.hyprland.overlays.hyprland-extras
-      ];
-
       programs.hyprland = {
         enable = true;
         xwayland.enable = true;
@@ -31,9 +23,9 @@ in
 
       services.displayManager.noctalia-greeter = {
         enable = true;
-        passwordless-sync-users = [ config.user.name ];
+        passwordlessSyncUsers = [ config.user.name ];
         settings = {
-          session.default = "hyprland-uwsm.desktop";
+          session.default = "hyprland-uwsm";
           user.default = config.user.name;
           # Appearance stays mutable through Noctalia's constrained sync helper.
           cursor = {
@@ -41,18 +33,21 @@ in
             size = 24;
             path = "${pkgs.catppuccin-cursors.mochaDark}/share/icons";
           };
+          auth.allow_empty_password = config.services.greeter.fingerprint;
+        }
+        // lib.optionalAttrs (config.services.greeter.outputScales != { }) {
           output.scales = lib.concatStringsSep "; " (
             lib.mapAttrsToList (
               output: scale: "${output}:${toString scale}"
             ) config.services.greeter.outputScales
           );
-          auth.allow_empty_password = config.services.greeter.fingerprint;
         };
       };
 
       # Seed the first login before the user's shell has synced its appearance.
-      # C leaves subsequent shell-driven syncs intact.
-      systemd.tmpfiles.rules =
+      # C leaves subsequent shell-driven syncs intact; 20-* orders after
+      # 10-noctalia-greeter creates /var/lib/noctalia-greeter.
+      systemd.tmpfiles.settings."20-noctalia-greeter-seed"."/var/lib/noctalia-greeter/sync.toml".C =
         let
           initialAppearance = (pkgs.formats.toml { }).generate "noctalia-greeter-sync.toml" {
             appearance = {
@@ -60,16 +55,28 @@ in
               theme_mode = "dark";
               font_family = theme.gtk.fontName;
               wallpaper = {
-                path = "${./assets/regreet-background.png}";
+                path = "${./assets/greeter-background.png}";
                 fill_mode = "crop";
               };
             };
           };
         in
-        [ "C /var/lib/noctalia-greeter/sync.toml 0644 greeter greeter - ${initialAppearance}" ];
+        {
+          mode = "0644";
+          user = "greeter";
+          group = "greeter";
+          argument = "${initialAppearance}";
+        };
 
-      # The greeter ships its own compositor; no cage or GTK wrapper is needed.
-      services.greetd.enable = true;
+      # nixpkgs' noctalia-greeter module omits XDG_DATA_DIRS from greetd's session
+      # command; pass the NixOS session desktop dir so hyprland-uwsm is discovered.
+      services.greetd = {
+        enable = true;
+        settings.default_session.command =
+          "${lib.getExe' pkgs.coreutils "env"} "
+          + "XDG_DATA_DIRS=${config.services.displayManager.sessionData.desktops}/share "
+          + "${lib.getExe' config.services.displayManager.noctalia-greeter.package "noctalia-greeter-session"}";
+      };
       users.users.greeter.home = "/var/lib/noctalia-greeter";
       systemd.services.greetd.serviceConfig = {
         StandardError = "journal";
@@ -147,7 +154,6 @@ in
       # Imported here because it needs greetd, fprintd and gnome-keyring, which
       # this module owns; tpm-unlock enables it once Secure Boot is on.
       imports = [
-        inputs.noctalia-greeter.nixosModules.default
         flakeCfg.flake.nixosModules.tpm-keyring-unlock
         {
           options.services.greeter.outputScales = lib.mkOption {

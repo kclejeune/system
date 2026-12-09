@@ -24,7 +24,6 @@ updates:
         - "multiverse"
         - "nh"
         - "nimbus"
-        - "noctalia"
         - "sparkles"
     groups:
       # These track each other, so bump them in one PR.

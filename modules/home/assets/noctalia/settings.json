@@ -6,6 +6,7 @@
     "telemetry_enabled": false,
     "setup_wizard_enabled": false,
     "polkit_agent": true,
+    "launch_apps_as_systemd_services": true,
     "corner_radius_scale": 0.8,
     "animation": {
       "enabled": true,

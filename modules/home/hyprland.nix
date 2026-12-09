@@ -8,11 +8,10 @@ in
       config,
       lib,
       pkgs,
-      inputs,
       ...
     }:
     let
-      # Mocha drives the Hyprland borders; darkModeChange swaps them to Latte.
+      # Mocha drives the Hyprland borders; theme_mode_changed swaps them to Latte.
       # Noctalia themes everything else itself.
       theme = flakeCfg.flake.lib.mkTheme pkgs;
       dark = theme.palettes.dark;
@@ -44,7 +43,8 @@ in
         ${dpms "on"} || true
         exec ${noctaliaIpc} session lock
       '';
-      # v5 handles fingerprint re-arming via logind's PrepareForSleep itself.
+      # v5 re-arms fingerprint auth on PrepareForSleep(false), though slow USB
+      # re-enumeration (e.g. Goodix) may still need live suspend/resume testing.
       afterSleepHook = pkgs.writeShellScript "noctalia-after-sleep" ''
         ${dpms "on"} || true
       '';
@@ -96,8 +96,6 @@ in
 
     in
     {
-      imports = [ inputs.noctalia.homeModules.default ];
-
       # UWSM owns the session and scopes graphical-session.target to it.
       wayland.systemd.target = "graphical-session.target";
 
@@ -551,8 +549,6 @@ in
           -- Apps go through uwsm-app so each gets its own scope in app.slice
           -- (https://wiki.hypr.land/Useful-Utilities/Systemd-start/).
           hl.on("hyprland.start", function()
-            -- UWSM owns the shell's application scope.
-            hl.exec_cmd("uwsm-app -- noctalia")
             hl.exec_cmd("uwsm-app -- 1password --silent")
           end)
         '';
@@ -560,6 +556,7 @@ in
 
       programs.noctalia = {
         enable = true;
+        systemd.enable = true;
         settings = noctaliaSettings;
       };
 
@@ -687,9 +684,14 @@ in
           exec ${lib.getExe config.programs.noctalia.package} config export merged
         '')
         (writeShellScriptBin "noctalia-settings-diff" ''
-          exec ${pkgs.diffutils}/bin/diff -u --label declarative --label runtime \
-            ${config.xdg.configFile."noctalia/config.toml".source} \
-            <(${lib.getExe config.programs.noctalia.package} config export merged)
+          set -euo pipefail
+          norm() {
+            ${pkgs.python3}/bin/python3 -c 'import json, sys, tomllib; print(json.dumps(tomllib.loads(sys.stdin.read()), sort_keys=True, indent=2))'
+          }
+          ${pkgs.diffutils}/bin/diff -u --label declarative --label runtime \
+            <(norm < "${config.xdg.configFile."noctalia/config.toml".source}") \
+            <(${lib.getExe config.programs.noctalia.package} config export merged | norm) \
+            || true
         '')
         (writeShellScriptBin "screenshot-ocr" ''
           set -euo pipefail
@@ -834,9 +836,9 @@ in
         org.freedesktop.impl.portal.GlobalShortcuts=hyprland
       '';
 
-      # Initial value; noctalia keeps it in sync at runtime.
-      dconf.settings."org/freedesktop/appearance" = {
-        color-scheme = 1; # 0=default, 1=dark, 2=light
+      # Initial value; noctalia keeps it in sync at runtime via gsettings.
+      dconf.settings."org/gnome/desktop/interface" = {
+        color-scheme = "prefer-dark";
       };
     };
 }

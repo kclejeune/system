@@ -11,7 +11,6 @@
       "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       "niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g="
       "cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM="
-      "noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4="
     ];
   };
 
@@ -125,13 +124,6 @@
     lanzaboote.inputs.rust-overlay.follows = "rust-overlay";
     rust-overlay.url = "github:oxalica/rust-overlay";
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
-
-    # Native v5 shell; keep upstream's nixpkgs for its binary cache.
-    noctalia.url = "github:noctalia-dev/noctalia";
-    noctalia-greeter.url = "github:noctalia-dev/noctalia-greeter";
-
-    hyprland.url = "github:hyprwm/Hyprland";
-    hyprland.inputs.nixpkgs.follows = "nixpkgs";
 
     base16.url = "github:SenchoPens/base16.nix";
     tinted-schemes = {
@@ -272,7 +264,7 @@
             ];
             host = {
               networking.hostName = "stanley";
-              # cage starts at 1x; match the session's eDP-1 scale.
+              # Match the session's eDP-1 scale in the greeter.
               services.greeter.outputScales.eDP-1 = 2;
               hm.imports = [ config.flake.homeModules.displays-framework-13-home ];
               hm.services.t3code-worker.useDefaultDataDir = true;

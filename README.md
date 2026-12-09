@@ -41,9 +41,9 @@ the corresponding home modules).
 
 ### Desktop shell and login
 
-Desktop hosts use the native Noctalia v5 shell and Noctalia Greeter. Hyprland
-and its portal use upstream's complete package overlays, scoped to desktop
-hosts; Home Manager shares those packages with NixOS. Umbriel is a separate
+Desktop hosts use the native Noctalia v5 shell (managed via its Home Manager
+systemd user service) and Noctalia Greeter, sourced directly from
+`nixos-unstable` along with Hyprland and its portal. Umbriel is a separate
 compositor and is not enabled.
 
 [`modules/home/assets/noctalia/settings.json`](./modules/home/assets/noctalia/settings.json)
@@ -69,9 +69,10 @@ declarative; fingerprint login starts with an empty password submission when
 integration are preserved. Hypridle still owns the lock/DPMS/suspend timers.
 
 After building, activate locally with `nh os switch .#<host>` and test logout,
-password and fingerprint login, docked/HiDPI outputs, locking, and suspend/resume.
-V5 handles fingerprint re-arming itself; the v4 `restartAuth` fork is gone.
-These hardware-dependent paths require a live session test.
+password and fingerprint login, docked/HiDPI outputs, locking, and suspend/resume
+(especially post-resume Goodix fingerprint re-arming, since the v4 `restartAuth`
+wait loop was dropped in favor of v5's `PrepareForSleep` handler). These
+hardware-dependent paths require a live session test.
 
 ### Updating local packages
 
