@@ -101,6 +101,7 @@
           helm-docs
           httpie
           hyperfine
+          iets
           iperf
           jnv
           kotlin

@@ -678,6 +678,23 @@
                 ];
             });
 
+            # nixpkgs trails at 0.3.0; drop once it reaches 0.4.1.
+            iets = prev.iets.overrideAttrs (
+              finalAttrs: _: {
+                version = "0.4.1";
+                src = final.fetchFromGitHub {
+                  owner = "numtide";
+                  repo = "iets";
+                  tag = "v${finalAttrs.version}";
+                  hash = "sha256-FI3c+i5BoDun5RAau5B2UBN7LSO9jfOPNPmHcq51Tio=";
+                };
+                cargoDeps = final.rustPlatform.fetchCargoVendor {
+                  inherit (finalAttrs) pname version src;
+                  hash = "sha256-UpmGExUrAiQPfAgrzXrGkf3ZXT3gIpnOVCpkdQAa8qs=";
+                };
+              }
+            );
+
             pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
               # Upstream re-tagged v0.16.0; drop once nixos-unstable passes nixpkgs 1e544d5.
               (_: pyprev: {
