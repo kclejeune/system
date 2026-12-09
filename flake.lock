@@ -451,6 +451,30 @@
         "type": "github"
       }
     },
+    "iets": {
+      "inputs": {
+        "crane": [
+          "crane"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1796682722,
+        "narHash": "sha256-FI3c+i5BoDun5RAau5B2UBN7LSO9jfOPNPmHcq51Tio=",
+        "owner": "numtide",
+        "repo": "iets",
+        "rev": "be6a2f93510e8aed5506ede6c89391dafe15372b",
+        "type": "github"
+      },
+      "original": {
+        "owner": "numtide",
+        "ref": "v0.4.1",
+        "repo": "iets",
+        "type": "github"
+      }
+    },
     "import-tree": {
       "locked": {
         "lastModified": 1788467110,
@@ -957,6 +981,7 @@
         "git-hooks": "git-hooks",
         "hex-dictation": "hex-dictation",
         "home-manager": "home-manager",
+        "iets": "iets",
         "import-tree": "import-tree",
         "lanzaboote": "lanzaboote",
         "llm-agents": "llm-agents",
