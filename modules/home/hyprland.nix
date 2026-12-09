@@ -414,6 +414,8 @@ in
                     "dev.noctalia.luciole"
                   ];
                   D = [ "docker-desktop" ];
+                  # Music
+                  M = [ "sonora" ];
                 }
             )
             # Float transient windows.

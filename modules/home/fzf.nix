@@ -16,7 +16,7 @@ _: {
         defaultOptions = [ "--height 50%" ];
         fileWidget.command = "${defaultCommand}";
         fileWidget.options = [
-          "--preview '${lib.getExe pkgs.bat} --color=always --plain --line-range=:200 {}'"
+          "--preview 'bat --color=always --plain --line-range=:200 {}'"
         ];
         tmux.enableShellIntegration = true;
         changeDirWidget.command = "${fd} -H --type d";

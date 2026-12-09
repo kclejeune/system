@@ -352,6 +352,11 @@ run = 'move-node-to-workspace Z'
 if = 'test %{app-bundle-id} = com.apple.FaceTime'
 run = 'move-node-to-workspace Z'
 
+# mnemonics M - music
+[[on-window-detected]]
+if = 'test %{app-bundle-id} = dev.nolight.sonora'
+run = 'move-node-to-workspace M'
+
 # disable background processes that interfere with intellij
 [[on-window-detected]]
 if = 'test %{app-bundle-id} = com.jetbrains.jbr.java'

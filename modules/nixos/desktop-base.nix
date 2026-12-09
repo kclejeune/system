@@ -355,6 +355,9 @@ in
       # ReGreet needs accountsservice for its user list, or it falls back to an unstyled form.
       services.accounts-daemon.enable = true;
 
-      hm.imports = [ flakeCfg.flake.homeModules.onepassword ];
+      hm.imports = [
+        flakeCfg.flake.homeModules.onepassword
+        flakeCfg.flake.homeModules.sonora
+      ];
     };
 }
