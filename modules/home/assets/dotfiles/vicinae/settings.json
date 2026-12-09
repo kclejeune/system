@@ -56,6 +56,11 @@
   "favorites": ["clipboard:history"],
   "fallbacks": ["files:search"],
   "providers": {
+    "@dagimg-dot/store.vicinae.wifi-commander": {
+      "preferences": {
+        "network-cli-tool": "nmcli"
+      }
+    },
     "applications": {
       "entrypoints": {
         "nvidia-settings": {
