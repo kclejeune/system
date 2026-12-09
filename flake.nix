@@ -133,6 +133,9 @@
     noctalia.inputs.nixpkgs.url = "github:nixos/nixpkgs/6510408d147d8c5e6d76043e899e9251756f6a75";
     noctalia.inputs.noctalia-qs.inputs.treefmt-nix.follows = "treefmt-nix";
 
+    # Keep upstream's nixpkgs so luciole hits the noctalia binary cache.
+    luciole.url = "github:noctalia-dev/luciole";
+
     base16.url = "github:SenchoPens/base16.nix";
     tinted-schemes = {
       url = "github:tinted-theming/schemes";
@@ -704,6 +707,7 @@
                 final.llm-agents.claude-desktop.override { commandLineArgs = "--password-store=gnome-libsecret"; }
               else
                 final.llm-agents.claude-desktop;
+            luciole = inputs.luciole.packages.${prev.stdenv.hostPlatform.system}.default;
           };
         };
 
@@ -744,7 +748,7 @@
                 ;
             }
             // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
-              inherit (pkgs) tpm-keyring-unlock traceway;
+              inherit (pkgs) luciole tpm-keyring-unlock traceway;
             };
 
             legacyPackages = pkgs;
@@ -774,6 +778,7 @@
                 ++ (lib.attrValues config.treefmt.build.programs)
                 ++ (lib.attrValues (
                   removeAttrs config.packages [
+                    "luciole"
                     "tpm-keyring-unlock"
                     "traceway"
                   ]

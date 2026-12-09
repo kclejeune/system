@@ -146,7 +146,10 @@ in
 
     in
     {
-      imports = [ inputs.noctalia.homeModules.default ];
+      imports = [
+        inputs.noctalia.homeModules.default
+        inputs.luciole.homeModules.default
+      ];
 
       # UWSM owns the session and scopes graphical-session.target to it.
       wayland.systemd.target = "graphical-session.target";
@@ -406,7 +409,10 @@ in
                   # Email / calendar
                   O = [ "thunderbird" ];
                   # Files
-                  F = [ "org.gnome.Nautilus" ];
+                  F = [
+                    "org.gnome.Nautilus"
+                    "dev.noctalia.luciole"
+                  ];
                   D = [ "docker-desktop" ];
                 }
             )
@@ -432,6 +438,14 @@ in
                 match.class = "io.github.kaii_lb.Overskride";
                 float = true;
                 size = "600 500";
+              }
+              {
+                match.class = "dev.noctalia.luciole-chooser";
+                float = true;
+                size = [
+                  1080
+                  720
+                ];
               }
               {
                 match.title = "Picture-in-Picture";
@@ -607,6 +621,19 @@ in
 
       # Started from exec-once; upstream deprecated its systemd unit.
       programs.noctalia-shell.enable = true;
+
+      programs.luciole = {
+        enable = true;
+        # Also installed system-wide (desktop-base + xdg.portal.extraPortals);
+        # keep package set so checkConfig validates config.toml at build time.
+        package = pkgs.luciole;
+        settings = {
+          browser = {
+            corner_radius_scale = 0.8;
+            terminal_command = "kitty";
+          };
+        };
+      };
 
       home.activation.noctaliaSettingsBootstrap = lib.hm.dag.entryAfter [ "writeBoundary" ] /* bash */ ''
         cfg="$HOME/.config/noctalia/settings.json"
@@ -918,8 +945,11 @@ in
       xdg.mime.enable = true;
 
       # HM's hyprland module pins NIX_XDG_DESKTOP_PORTAL_DIR to the user profile,
-      # which then lacks the gtk portal that provides Settings (color-scheme).
-      xdg.portal.extraPortals = [ pkgs.xdg-desktop-portal-gtk ];
+      # which then lacks the gtk (Settings) and luciole (FileChooser) portals.
+      xdg.portal.extraPortals = [
+        pkgs.luciole
+        pkgs.xdg-desktop-portal-gtk
+      ];
 
       # Must be named hyprland-portals.conf: the system copy would otherwise shadow
       # a generic portals.conf and drop the Settings backend.
@@ -927,6 +957,7 @@ in
         [preferred]
         default=gtk
         org.freedesktop.impl.portal.Settings=gtk
+        org.freedesktop.impl.portal.FileChooser=luciole;gtk
         org.freedesktop.impl.portal.Screenshot=hyprland
         org.freedesktop.impl.portal.ScreenCast=hyprland
         org.freedesktop.impl.portal.GlobalShortcuts=hyprland

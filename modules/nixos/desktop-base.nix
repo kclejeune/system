@@ -333,6 +333,7 @@ in
         pkgs.zoom-us
 
         pkgs.gnome-disk-utility
+        pkgs.luciole
         pkgs.nautilus
         pkgs.baobab
         pkgs.file-roller
@@ -345,7 +346,7 @@ in
         pkgs.pavucontrol
       ];
 
-      # Backends for nautilus / gnome-disks outside GNOME.
+      # Backends for luciole / nautilus / gnome-disks outside GNOME.
       services.gvfs.enable = true;
       services.tumbler.enable = true;
       services.udisks2.enable = true;

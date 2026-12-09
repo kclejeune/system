@@ -470,11 +470,14 @@ in
 
       programs.gnupg.agent.pinentryPackage = pkgs.pinentry-gnome3;
 
+      xdg.mime.defaultApplications."inode/directory" = "dev.noctalia.luciole.desktop";
+
       xdg.portal = {
         enable = true;
         # Launch URL handlers outside the caller's terminal and wrapper environment.
         xdgOpenUsePortal = true;
         extraPortals = [
+          pkgs.luciole
           pkgs.xdg-desktop-portal-hyprland
           pkgs.xdg-desktop-portal-gtk
         ];
