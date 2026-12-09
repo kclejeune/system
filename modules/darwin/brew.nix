@@ -17,6 +17,7 @@ _: {
         "anomalyco/tap"
         "beeftornado/rmtree"
         "nikitabobko/tap"
+        "nolight132/tap"
         "sheprd-labs/tap"
         "stablyai/orca"
       ];
@@ -32,6 +33,7 @@ _: {
         "httpie-desktop"
         "jetbrains-toolbox"
         "kitty"
+        "sonora"
         "obsidian"
         "orbstack"
         "raycast"

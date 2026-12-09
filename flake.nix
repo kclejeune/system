@@ -21,6 +21,7 @@
     nixos-unstable.url = "github:nixos/nixpkgs/nixos-unstable";
     nixos-hardware.url = "github:nixos/nixos-hardware";
     nixos-hardware.inputs.nixpkgs.follows = "nixos-unstable";
+    crane.url = "github:ipetkov/crane";
 
     # Only here as a `follows` target so transitive `systems` inputs dedupe.
     systems.url = "github:nix-systems/default";
@@ -44,7 +45,7 @@
     fnox.url = "github:jdx/fnox";
     fnox.inputs.nixpkgs.follows = "nixpkgs";
     fnox.inputs.flake-utils.follows = "flake-utils";
-    fnox.inputs.crane.follows = "sparkles/crane";
+    fnox.inputs.crane.follows = "crane";
 
     mermaid-rs-renderer.url = "github:1jehuang/mermaid-rs-renderer";
     mermaid-rs-renderer.inputs.nixpkgs.follows = "nixpkgs";
@@ -57,8 +58,17 @@
     hex-dictation.inputs.nixpkgs.follows = "nixos-unstable";
     hex-dictation.inputs.home-manager.follows = "home-manager";
 
+    iets.url = "github:numtide/iets/v0.4.1";
+    iets.inputs.nixpkgs.follows = "nixpkgs";
+    iets.inputs.crane.follows = "crane";
+
     smolvm.url = "github:smol-machines/smolvm";
     smolvm.inputs.nixpkgs.follows = "nixpkgs";
+
+    sonora.url = "github:sonorahq/sonora/stable";
+    sonora.inputs.nixpkgs.follows = "nixpkgs";
+    sonora.inputs.rust-overlay.follows = "rust-overlay";
+    sonora.inputs.crane.follows = "crane";
 
     # Fork: fixes --target-host ssh-ng MaxSessions flooding.
     nh.url = "github:kclejeune/nh/fix/remote-diff-ssh-ng-protocol-mismatch";
@@ -68,6 +78,7 @@
     sparkles.inputs.nixpkgs.follows = "nixos-unstable";
     sparkles.inputs.flake-parts.follows = "flake-parts";
     sparkles.inputs.rust-overlay.follows = "rust-overlay";
+    sparkles.inputs.crane.follows = "crane";
 
     sheprd.url = "github:sheprd-labs/sheprd";
     sheprd.inputs.nixpkgs.follows = "nixos-unstable";
@@ -631,6 +642,7 @@
             sheprd = inputs.sheprd.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
               buildInputs = (old.buildInputs or [ ]) ++ [ final.sqlite ];
             });
+            sonora = inputs.sonora.packages.${prev.stdenv.hostPlatform.system}.default;
             nh =
               let
                 inherit (prev.stdenv.hostPlatform) system;
@@ -669,6 +681,8 @@
                   "--skip=shell_exec::tests::test_sensitive_captured_output"
                 ];
             });
+
+            iets = inputs.iets.packages.${prev.stdenv.hostPlatform.system}.default;
 
             pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
               # Upstream re-tagged v0.16.0; drop once nixos-unstable passes nixpkgs 1e544d5.
