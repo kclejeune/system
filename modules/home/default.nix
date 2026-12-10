@@ -1,11 +1,10 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   flakeCfg = config;
 in
 {
   flake.homeModules.default =
     {
-      inputs,
       config,
       pkgs,
       lib,

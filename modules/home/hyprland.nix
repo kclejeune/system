@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, inputs, ... }:
 let
   flakeCfg = config;
 in
@@ -8,7 +8,6 @@ in
       config,
       lib,
       pkgs,
-      inputs,
       ...
     }:
     let
