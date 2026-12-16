@@ -1114,11 +1114,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797248012,
-        "narHash": "sha256-TJhKidrohH35rONa8ulm4K4Q/7jJ4YvCU+B5f3cr+Zc=",
+        "lastModified": 1797434050,
+        "narHash": "sha256-Oe8gEzj65tq7UPlyl9QJfqTGhCQc21v2InLsQZIPUpE=",
         "owner": "kclejeune",
         "repo": "sparkles",
-        "rev": "76be178038460fd47d110d333703ff4f2b804ee6",
+        "rev": "532e89d32c3321a9d056e30ac68307fd743ba654",
         "type": "github"
       },
       "original": {
