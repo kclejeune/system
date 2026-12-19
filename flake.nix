@@ -799,7 +799,25 @@
                 "deploy-schema"
               ];
             # Every deploy node is x86_64-linux.
-            checks = lib.optionalAttrs (system == "x86_64-linux") (pkgs.deploy-rs.lib.deployChecks self.deploy);
+            checks = lib.optionalAttrs (system == "x86_64-linux") (
+              pkgs.deploy-rs.lib.deployChecks self.deploy
+              // {
+                migrations =
+                  let
+                    home = self.nixosConfigurations.wally.config.home-manager.users.kclejeune;
+                    trek = self.nixosConfigurations.vault.config.systemd.services.podman-trek;
+                  in
+                  pkgs.runCommand "test-migrations"
+                    {
+                      T3_SCRIPT = pkgs.writeText "t3-activation" home.home.activation.t3DesktopLocal.data;
+                      TREK_SCRIPT = lib.last trek.serviceConfig.ExecStartPre;
+                    }
+                    ''
+                      ${lib.getExe pkgs.python3} ${./.github/tests/test_migrations.py}
+                      touch "$out"
+                    '';
+              }
+            );
           };
       }
     );
