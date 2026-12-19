@@ -2,7 +2,12 @@ _: {
   # Upstream's OCI image includes Node, the frontend and Kitinerary. Keep its
   # release/digest pinned; a native package would duplicate that build pipeline.
   flake.nixosModules.trek =
-    { config, ... }:
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
     let
       domain = "trek.${config.site.lanDomain}";
       aliasDomain = "trek.${config.site.proxyDomain}";
@@ -29,7 +34,7 @@ _: {
       ];
 
       virtualisation.oci-containers.containers.trek = {
-        image = "docker.io/mauriceboe/trek:5.0.0@sha256:0c0a8f5b488fc2967248695e04bb000bb177d0b63d3385089d33dca6fde4daf9";
+        image = "docker.io/mauriceboe/trek:5.3.0@sha256:f65ad939cf6edc8528b5648bd065e554b252fc23a0664494fb891ecddceccf7d";
         ports = [ "127.0.0.1:${toString port}:3000" ];
         volumes = [
           "${stateDir}/data:/app/data"
@@ -64,6 +69,8 @@ _: {
           "--cap-add=CHOWN"
           "--cap-add=SETUID"
           "--cap-add=SETGID"
+          # dumb-init runs as root and must forward SIGTERM to the node user.
+          "--cap-add=KILL"
           "--read-only"
           "--tmpfs=/tmp:rw,noexec,nosuid,size=128m"
           "--security-opt=no-new-privileges:true"
@@ -76,7 +83,27 @@ _: {
           "--health-on-failure=kill"
         ];
       };
-      systemd.services.podman-trek.restartTriggers = [ config.sops.templates."trek.env".content ];
+      systemd.services.podman-trek = {
+        restartTriggers = [ config.sops.templates."trek.env".content ];
+        # 5.2 migrates SQLite on first start. Snapshot both volumes after
+        # Podman removes the old container and before starting the new one.
+        serviceConfig.ExecStartPre = lib.mkAfter [
+          (pkgs.writeShellScript "trek-pre-5.2-backup" ''
+            set -eu
+            cd ${stateDir}
+            # Record a fresh install as well, so its second start (or removal of a
+            # verified backup) never snapshots an already migrated database.
+            [[ ! -e .pre-5.2-checked ]] || exit 0
+            if [[ -f data/travel.db && ! -e pre-5.2 ]]; then
+              tmp=$(mktemp -d .pre-5.2.XXXXXXXX)
+              trap 'rm -rf -- "$tmp"' EXIT
+              cp -a --reflink=auto data uploads "$tmp/"
+              mv -T "$tmp" pre-5.2
+            fi
+            touch .pre-5.2-checked
+          '')
+        ];
+      };
 
       services.caddyLan.proxies.trek = "127.0.0.1:${toString port}";
       services.tailscale.serve.services.trek.endpoints."tcp:443" =
