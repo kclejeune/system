@@ -99,7 +99,6 @@ against its versioned GitHub asset URL, then run
 `nix build --no-link .#boat .#boat.tests.version`. Refresh the license hash if it
 changes. The package disables Boat's automatic updater; updates go through Nix.
 
-`mbx-cache` follows a specific fork commit, so choose its revision deliberately.
 `cb` is a local script with no upstream version. Flake inputs such as `smolvm`
 are maintained through `flake.lock` instead.
 

@@ -1163,7 +1163,7 @@ in
           # When Traceway is down, the homelab collectors keep retrying and the
           # proxy answers 502/503/504 (or logs 499 when a collector gives up).
           # Matching only 200 let those retries trip http-bad-user-agent and ban
-          # every homelab address, which also locked the hosts out of mbx.kclj.dev.
+          # every homelab address.
           # Authentication failures (401/403) stay unlisted so they still count.
           whitelist = {
             reason = "OpenTelemetry Collector ingestion, including retries during an upstream outage";
