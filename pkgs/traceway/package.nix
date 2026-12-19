@@ -6,13 +6,13 @@
 }:
 
 let
-  version = "2.0.14";
+  version = "2.1.21";
 
   src = fetchFromGitHub {
     owner = "tracewayapp";
     repo = "traceway";
     tag = "backend/v${version}";
-    hash = "sha256-6GEo+L2m3wNiBV/5p9a2+ShzsLD4g8v1+44Ujqig3/U=";
+    hash = "sha256-bq/xayk7iF1UfnBUAXfAAXryudRimqebAUXTfGLW8j4=";
   };
 
   goPackage =
@@ -32,7 +32,7 @@ let
     pname = "traceway-frontend";
     inherit version src;
     sourceRoot = "${src.name}/frontend";
-    npmDepsHash = "sha256-ZP6hs3ISJ9rn7q3B832ON26FBgvIbfottPwYvCxRpMg=";
+    npmDepsHash = "sha256-NcvgR0x+ia8/XKcqMPHv4HfOsE2fedsyOtp0vz0fC/w=";
 
     env.CLOUD_MODE = "false";
 
@@ -49,7 +49,7 @@ let
     pname = "traceway-cli";
 
     modRoot = "cli";
-    vendorHash = "sha256-vTv8jSywVsMal1+zAthLXpaRv+/C0HInCaLA9ToQeFI=";
+    vendorHash = "sha256-aFZlHLvqWx5XUQpQUDCl8+T5SJzZFOtB4jCtVBsTjbs=";
 
     env.CGO_ENABLED = 0;
 
@@ -78,7 +78,7 @@ goPackage {
   # duckdb-go-bindings ships prebuilt static libraries (.a) that `go mod
   # vendor` drops; keep the module cache instead of a vendor tree.
   proxyVendor = true;
-  vendorHash = "sha256-k0xiBrADfjwB8NY6sNQy5pibQ98i7LRzHbV1THwQKGc=";
+  vendorHash = "sha256-lERNqJBWMYvxhiEMzddlDmme2OqvMmyTJIdAAchOw2U=";
 
   # telemetry_duckdb: SQLite main DB + DuckDB telemetry DB (the `-duckdb`
   # container flavour). DuckDB links those prebuilt glibc static libs, hence
