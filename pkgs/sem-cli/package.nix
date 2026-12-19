@@ -13,18 +13,18 @@
 
 rustPlatform.buildRustPackage rec {
   pname = "sem-cli";
-  version = "0.25.0";
+  version = "0.30.1";
 
   src = fetchFromGitHub {
     owner = "Ataraxy-Labs";
     repo = "sem";
     rev = "v${version}";
-    hash = "sha256-qv9xLNK74dNhffUgyMDW7stEQgn+NgzBgEHxeyqKvVw=";
+    hash = "sha256-YmauBVqS0n3tEfpymicjjmBBiR3TRm1V90wxa6m8d8o=";
   };
 
   sourceRoot = "${src.name}/crates";
 
-  cargoHash = "sha256-5g77gr5tx6owE+5kzrdg9F1sFEK6GzdtUsuDF3sRi1s=";
+  cargoHash = "sha256-Fn/GURsUWEABjA4TbxE6qe2qo5zn0+GdksJg+RLz8C0=";
 
   nativeBuildInputs = [
     pkg-config
