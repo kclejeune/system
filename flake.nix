@@ -266,7 +266,6 @@
             host = {
               networking.hostName = "wally";
               hm.imports = [ config.flake.homeModules.displays-5570-home ];
-              hm.services.t3code-worker.useDefaultDataDir = true;
               # A 460 GB disk that runs gates; see homelab-node.nix.
               hm.programs.mr-boxington.settings.gc = {
                 max_total_size = "150GiB";
@@ -289,7 +288,6 @@
               # cage starts at 1x; match the session's eDP-1 scale.
               services.greeter.outputScales.eDP-1 = 2;
               hm.imports = [ config.flake.homeModules.displays-framework-13-home ];
-              hm.services.t3code-worker.useDefaultDataDir = true;
               # The shared action store alone outgrew 200 GiB, which left managed targets
               # no budget, so every hourly collection removed each worktree's idle target.
               # A 1.8 TB disk with many lane worktrees can afford the room.

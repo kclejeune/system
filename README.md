@@ -39,6 +39,31 @@ Non-Nix assets that aren't flake-parts modules live in `secrets/`,
 `modules/home/assets/{dotfiles,nvim,yazi}/` (source-path references for
 the corresponding home modules).
 
+### T3 Code
+
+Desktop hosts run the local server inside T3 Code. Let active jobs finish,
+quit the app, switch with `nh`, then reopen T3 Code. Home Manager removes
+the old worker and restores Local environment. The server runs while the
+app is open.
+
+On the first desktop-only switch, if `~/.t3-worker` contains a database,
+activation renames the whole
+worker directory to `~/.t3`, including the latest SQLite changes and
+attachments. It removes an existing symlink to the worker first. A separate
+desktop home is set aside in `~/.t3-desktop-backup.XXXXXXXX/home` and stays
+out of the app. With no worker database, the desktop keeps its own history.
+
+Homelab nodes enable the headless server on `127.0.0.1:3773`. Other servers
+using the default Home Manager configuration can opt in with
+`hm.services.t3code-worker.enable = true;` in the host module.
+
+On a desktop, that same option runs a separate worker on
+`127.0.0.1:43773` with its own `~/.t3-worker`. The app keeps using
+`~/.t3`. Disabling the worker later leaves both histories in place.
+For a worker that owns `~/.t3` on port 3773 instead, also set
+`hm.services.t3code-worker.useDefaultDataDir = true;` and turn off Local
+environment in the app before switching.
+
 ### Updating local packages
 
 `nix develop` provides `nix-update`. For packages with a conventional GitHub

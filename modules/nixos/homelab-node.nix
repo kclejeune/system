@@ -29,7 +29,7 @@ in
         flakeCfg.flake.nixosModules.traceway-agent
       ];
 
-      hm.imports = [ flakeCfg.flake.homeModules.t3code-service ];
+      hm.services.t3code-worker.enable = true;
 
       # 460 GB disks: keep the shared mbx cache small enough that a gate's build target,
       # about 40 GiB and not collectable while the build runs, still fits.

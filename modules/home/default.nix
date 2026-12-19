@@ -30,6 +30,7 @@ in
         flakeCfg.flake.homeModules.nvim
         flakeCfg.flake.homeModules.shell
         flakeCfg.flake.homeModules.ssh
+        flakeCfg.flake.homeModules.t3code-service
         flakeCfg.flake.homeModules.tldr
         flakeCfg.flake.homeModules.tmux
         flakeCfg.flake.homeModules.yazi
