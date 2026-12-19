@@ -206,7 +206,25 @@
         ]
         ++ lib.optionals (config.desktop.enable && pkgs.stdenv.hostPlatform.isLinux) [
           chromium
-          llm-agents.t3code-desktop
+          # Keep the local server alive when the main window closes. T3's
+          # second-instance handler reveals it again. Quit destroys it directly.
+          (llm-agents.t3code-desktop.override {
+            t3code = llm-agents.t3code.override {
+              t3code-unwrapped = llm-agents.t3code.unwrapped.overrideAttrs (old: {
+                postPatch = (old.postPatch or "") + ''
+                  substituteInPlace apps/desktop/src/window/DesktopWindow.ts \
+                    --replace-fail 'window.on("close", () => {' 'window.on("close", (event) => {
+                        if (!Effect.runSync(Ref.get(desktopState.quitting))) {
+                          event.preventDefault();
+                          clearBoundsPersist();
+                          persistCurrentBounds();
+                          window.hide();
+                          return;
+                        }'
+                '';
+              });
+            };
+          })
           playwright-test
         ];
 

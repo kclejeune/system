@@ -43,15 +43,23 @@ the corresponding home modules).
 
 Desktop hosts run the local server inside T3 Code. Let active jobs finish,
 quit the app, switch with `nh`, then reopen T3 Code. Home Manager removes
-the old worker and restores Local environment. The server runs while the
-app is open.
+the old worker and restores Local environment.
 
-On the first desktop-only switch, if `~/.t3-worker` contains a database,
-activation renames the whole
-worker directory to `~/.t3`, including the latest SQLite changes and
-attachments. It removes an existing symlink to the worker first. A separate
-desktop home is set aside in `~/.t3-desktop-backup.XXXXXXXX/home` and stays
-out of the app. With no worker database, the desktop keeps its own history.
+Closing the main window keeps the local server running. On Linux the
+window hides, so launch T3 Code again to bring it back. On macOS reopen
+it from the Dock. Use Quit to stop both the app and its server.
+
+On the first switch, activation moves a legacy worker home to `~/.t3` if
+the desktop home is missing or points to that worker. With two separate
+homes, it only adopts `~/.t3-worker` if the previous service explicitly
+used that directory and its database contains threads. An empty database
+or unconfirmed worker leaves both homes in place. A running server or
+SQLite read error stops the migration without marking it complete.
+
+When adopting a separate worker home, activation fills in missing desktop
+login, connection catalog and window settings from the old desktop home,
+then archives that home in `~/.t3-desktop-backup.XXXXXXXX/home`. The worker
+database and attachments move together. The histories are never merged.
 
 Homelab nodes enable the headless server on `127.0.0.1:3773`. Other servers
 using the default Home Manager configuration can opt in with
