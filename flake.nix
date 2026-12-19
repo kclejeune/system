@@ -452,41 +452,7 @@
             };
             mvs = inputs.multiverse.packages.${prev.stdenv.hostPlatform.system}.mvs;
 
-            # The collector's Swiss dependency does not support Go 1.27 yet.
-            opentelemetry-collector-contrib =
-              if prev.opentelemetry-collector-contrib.version == "0.155.0" then
-                (prev.opentelemetry-collector-releases.override {
-                  buildGoModule = final.buildGo126Module;
-                }).otelcol-contrib
-              else
-                prev.opentelemetry-collector-contrib;
-
-            # nixpkgs now requires Rust crates to link these system libraries.
-            doxx = prev.doxx.overrideAttrs (old: {
-              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.pkg-config ];
-              buildInputs = (old.buildInputs or [ ]) ++ [ final.zstd ];
-            });
-            aube = prev.aube.overrideAttrs (old: {
-              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.pkg-config ];
-              buildInputs = (old.buildInputs or [ ]) ++ [
-                final.aws-lc
-                final.zstd
-              ];
-            });
-            weave = prev.weave.overrideAttrs (old: {
-              buildInputs = (old.buildInputs or [ ]) ++ [
-                final.aws-lc
-                final.libgit2
-                final.libssh2
-                final.zlib
-              ];
-            });
-            rustfs = final.multiverse.tip.rustfs.overrideAttrs (old: {
-              nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.pkg-config ];
-              buildInputs = (old.buildInputs or [ ]) ++ [
-                final.aws-lc
-                final.zstd
-              ];
+            rustfs = prev.rustfs.overrideAttrs (old: {
               # RustFS's release profile exhausts the GitHub runner while several
               # large crates and the final LTO link overlap. Bound compilation
               # concurrency and disable LTO for this package to cap peak memory.
@@ -497,27 +463,14 @@
               };
             });
 
-            # Security releases available in multiverse ahead of the primary
-            # nixpkgs input. Modules continue to consume the ordinary package
-            # attributes, so these can be dropped independently as nixpkgs catches up.
-            inherit (final.multiverse.tip)
-              brave
-              incus
-              netbird
-              netbird-combined
-              netbird-dashboard
-              netbird-management
-              netbird-relay
-              netbird-signal
-              netbird-ui
-              netbird-upload
-              tailscale
-              ;
+            # These releases are ahead of the primary nixpkgs inputs.
+            inherit (final.multiverse.tip) brave tailscale;
+
             # The proxy moved its version variables into package main; the
             # shared NetBird ldflags still target the old version package.
-            netbird-proxy = final.multiverse.tip.netbird-proxy.overrideAttrs (oldAttrs: {
+            netbird-proxy = prev.netbird-proxy.overrideAttrs (oldAttrs: {
               ldflags = (oldAttrs.ldflags or [ ]) ++ [
-                "-X main.Version=${final.multiverse.tip.netbird-proxy.version}"
+                "-X main.Version=${prev.netbird-proxy.version}"
                 "-X main.Commit=nixpkgs"
                 "-X main.BuildDate=reproducible"
               ];
@@ -616,27 +569,7 @@
                   # Keep the stream test's level samples out of subscription pruning.
                   patches = (old.patches or [ ]) ++ [ ./pkgs/hex-dictation/stream-test-levels.patch ];
                 });
-            # Upstream 1.33.0 still has the 1.32.2 release hashes; remove when fixed.
-            smolvm =
-              let
-                upstream = inputs.smolvm.packages.${prev.stdenv.hostPlatform.system}.default;
-                hashes = {
-                  x86_64-linux = "sha256-l+DGTVCrxAdJmALapshJrAEO8p1E4dl2ZNingGeScnQ=";
-                  aarch64-linux = "sha256-yoAILDmbcbj0r+QF8TJeAfrWyixIF8iXI+3pK+6PJzc=";
-                  aarch64-darwin = "sha256-L3dyIw4cU6J9tYn9PGUZCkPrAUvBB7L5y9aoX1Xnw/U=";
-                };
-              in
-              if upstream.version == "1.33.0" then
-                upstream.overrideAttrs (old: {
-                  src = final.fetchurl {
-                    inherit (old.src) url;
-                    hash = hashes.${prev.stdenv.hostPlatform.system};
-                  };
-                  # Guest /etc/mtab points into /proc, which is mounted at runtime.
-                  dontCheckForBrokenSymlinks = true;
-                })
-              else
-                upstream;
+            smolvm = inputs.smolvm.packages.${prev.stdenv.hostPlatform.system}.default;
             sheprd = inputs.sheprd.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs (old: {
               buildInputs = (old.buildInputs or [ ]) ++ [ final.sqlite ];
             });
@@ -658,16 +591,6 @@
               });
             sparkles = inputs.sparkles.packages.${prev.stdenv.hostPlatform.system}.default;
 
-            # tmux 3.7c needs jemalloc chosen explicitly on Darwin; drop once nixpkgs has the fix.
-            tmux = prev.tmux.overrideAttrs (old: {
-              buildInputs =
-                (old.buildInputs or [ ])
-                ++ final.lib.optionals final.stdenv.hostPlatform.isDarwin [ final.jemalloc ];
-              configureFlags =
-                (old.configureFlags or [ ])
-                ++ final.lib.optionals final.stdenv.hostPlatform.isDarwin [ "--enable-jemalloc" ];
-            });
-
             # Tight wall-clock bounds do not hold on the resource-constrained
             # macOS runner. Drop these once upstream gates them on Darwin.
             worktrunk = prev.worktrunk.overrideAttrs (old: {
@@ -681,31 +604,6 @@
             });
 
             iets = inputs.iets.packages.${prev.stdenv.hostPlatform.system}.default;
-
-            pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
-              # Upstream re-tagged v0.16.0; drop once nixos-unstable passes nixpkgs 1e544d5.
-              (_: pyprev: {
-                nanoemoji = pyprev.nanoemoji.overrideAttrs (old: {
-                  src = old.src.overrideAttrs (_: {
-                    outputHash = "sha256-FysyKC01XBnRiur5RR9fcsTxQqE8x0JJHSoe3q6JtKc=";
-                  });
-                });
-              })
-
-              # catppuccin's matplotlib extra breaks on matplotlib 3.11; only the palette is used.
-              (_: pyprev: {
-                catppuccin = pyprev.catppuccin.overridePythonAttrs (old: {
-                  postPatch = (old.postPatch or "") + /* bash */ ''
-                    substituteInPlace catppuccin/__init__.py \
-                      --replace-fail 'if importlib.util.find_spec("matplotlib") is not None:' 'if False:'
-                  '';
-                  disabledTestPaths = (old.disabledTestPaths or [ ]) ++ [ "tests/test_matplotlib.py" ];
-                });
-              })
-            ];
-
-            # catppuccin-gtk's build.py breaks on Python 3.14's argparse.
-            catppuccin-gtk = prev.catppuccin-gtk.override { python3 = final.python313; };
 
             # Force every launch path (desktop entry, URL handler and shell) to
             # use the unlocked GNOME Keyring instead of Chromium's basic store.

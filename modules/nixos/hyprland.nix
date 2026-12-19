@@ -24,19 +24,6 @@ in
             magick ${./assets/regreet-background.png} -blur 0x16 $out
           '';
 
-      # regreet draws [background] via GStreamer, but nixpkgs' wrapper never
-      # sets GST_PLUGIN_SYSTEM_PATH, so it aborts on the first frame and
-      # greetd crash-loops. Direct buildInputs make wrapGAppsHook4 set it.
-      regreet = pkgs.regreet.overrideAttrs (old: {
-        buildInputs =
-          (old.buildInputs or [ ])
-          ++ (with pkgs.gst_all_1; [
-            gstreamer
-            gst-plugins-base
-            gst-plugins-good
-          ]);
-      });
-
       # greetd gives the session tty1 as stdio: route stderr to the journal
       # so mesa/wlroots/libseat noise doesn't paint over the splash, and
       # clear tty1 around cage (it SIGSEGVs on teardown, leaving fbcon
@@ -67,7 +54,7 @@ in
       greeterScales = config.services.greeter.outputScales;
       greeterApp =
         if greeterScales == { } then
-          lib.getExe regreet
+          lib.getExe pkgs.regreet
         else
           pkgs.writeShellScript "regreet-scaled" ''
             ${lib.concatStrings (
@@ -75,7 +62,7 @@ in
                 ${lib.getExe pkgs.wlr-randr} --output ${output} --scale ${toString scale} || true
               '') greeterScales
             )}
-            exec ${lib.getExe regreet}
+            exec ${lib.getExe pkgs.regreet}
           '';
     in
     {

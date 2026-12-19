@@ -98,28 +98,6 @@ in
         proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Forwarded-Server $hostname;
       '';
-      # multiverse.tip had not indexed 1.30.7 on 2026-11-18. Keep HTTP/2
-      # (NetBird's gRPC endpoints require it) while patching the nginx2root CVEs;
-      # drop this definition once multiverse.tip.nginx is at least 1.30.7.
-      nginxPatched =
-        let
-          nginxPkgs = pkgs.multiverse.tip;
-        in
-        nginxPkgs.callPackage
-          (
-            { callPackage, ... }@args:
-            callPackage "${nginxPkgs.path}/pkgs/servers/http/nginx/generic.nix" args {
-              version = "1.30.7";
-              hash = "sha256-JWW1yDcFDpWPcPsPc8SOK8pFQq00n9NW9G+wxyYQvG4=";
-              flavor = "stable";
-            }
-          )
-          {
-            openssl = nginxPkgs.openssl_4_1;
-            zlib-ng = nginxPkgs.zlib-ng.override { withZlibCompat = true; };
-            withPerl = false;
-            modules = [ nginxPkgs.nginxModules.moreheaders ];
-          };
     in
     {
       # A 75 GB disk: keep the smaller Nix free-space thresholds.
@@ -763,8 +741,7 @@ in
 
       services.nginx = {
         enable = true;
-        # Security fixes ahead of the host's intentionally stable nixpkgs pin.
-        package = nginxPatched;
+        package = pkgs.multiverse.tip.nginx;
         defaultSSLListenPort = nginxInternalSSLPort;
         # The 443 SNI stream re-proxies here over loopback with PROXY protocol to
         # carry the client IP. Port 80 (ACME + redirects) is direct and must not
