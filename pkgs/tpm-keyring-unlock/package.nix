@@ -6,6 +6,7 @@
   pam,
   bash,
   coreutils,
+  diffutils,
   getent,
   gnugrep,
   gnused,
@@ -19,6 +20,7 @@ let
   sealPath = lib.makeBinPath [
     bash
     coreutils
+    diffutils
     gnugrep
     mokutil
     tpm2-tools
@@ -27,7 +29,6 @@ let
     bash
     coreutils
     getent
-    gnugrep
     gnused
     tpm2-tools
     util-linux
@@ -35,13 +36,13 @@ let
 in
 stdenv.mkDerivation (finalAttrs: {
   pname = "tpm-keyring-unlock";
-  version = "1.4.1";
+  version = "1.7.2";
 
   src = fetchFromGitHub {
     owner = "dmitriitimoshenko";
     repo = "tpm-keyring-unlock";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-zQRqKXUuqYUOp8zE5Zu+kPKUC6JRx0hv+Kpdvw8FaIU=";
+    hash = "sha256-biRc6UFx5BXIywozVjwfTvPDQ7ZtYceRZ44HRnhyuwM=";
   };
 
   nativeBuildInputs = [ makeWrapper ];
@@ -50,11 +51,11 @@ stdenv.mkDerivation (finalAttrs: {
   postPatch = ''
     patchShebangs bin/seal.sh pam/tpm-keyring-unseal.sh
 
-    # Runs via /run/wrappers with PAM's scrubbed env: set PATH and TCTI in-script.
+    # Runs via /run/wrappers with PAM's scrubbed env: set PATH in-script.
     substituteInPlace pam/tpm-keyring-unseal.sh \
       --replace-fail \
         'set -euo pipefail' \
-        'set -euo pipefail; export PATH=${unsealPath} TPM2TOOLS_TCTI=device:/dev/tpmrm0'
+        'set -euo pipefail; export PATH=${unsealPath}'
 
     # Always set PAM_AUTHTOK: in our greetd stack it only holds a failed password.
     substituteInPlace pam/pam_tpm_keyring_authtok.c \
