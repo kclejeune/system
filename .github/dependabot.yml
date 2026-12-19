@@ -17,7 +17,8 @@ updates:
       time: "11:30"
     open-pull-requests-limit: 10
     cooldown:
-      default-days: 1
+      # Flake inputs follow a one-day cooldown. The seven-day policy applies to Actions.
+      default-days: 1 # arbitre ignore=dependabot-cooldown
       # Use flake input names for Multiverse and repos under kclejeune.
       exclude:
         - "llm-agents"

@@ -39,6 +39,12 @@ Non-Nix assets that aren't flake-parts modules live in `secrets/`,
 `modules/home/assets/{dotfiles,nvim,yazi}/` (source-path references for
 the corresponding home modules).
 
+### GitHub Actions
+
+Treefmt’s `actionlint` formatter runs Arbitre on workflows. Run `arbitre`
+inside `nix develop` or `nix run .#arbitre` to also check local actions and
+Dependabot configuration.
+
 ### T3 Code
 
 Desktop hosts run the local server inside T3 Code. Let active jobs finish,

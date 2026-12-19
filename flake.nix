@@ -526,6 +526,7 @@
                 }
               else
                 final.llm-agents.chatgpt;
+            arbitre = final.callPackage ./pkgs/arbitre/package.nix { };
             boat = final.callPackage ./pkgs/boat/package.nix { };
             cb = final.callPackage ./pkgs/cb/package.nix { };
             everystate = final.callPackage ./pkgs/everystate/package.nix { };
@@ -644,6 +645,7 @@
 
             packages = {
               inherit (pkgs)
+                arbitre
                 boat
                 cb
                 everystate
@@ -687,6 +689,7 @@
                 ++ (lib.attrValues config.treefmt.build.programs)
                 ++ (lib.attrValues (
                   removeAttrs config.packages [
+                    "arbitre" # Already provided by treefmt.
                     "luciole"
                     "tpm-keyring-unlock"
                     "traceway"
@@ -742,7 +745,10 @@
 
             treefmt = {
               programs = {
-                actionlint.enable = true;
+                actionlint = {
+                  enable = true;
+                  package = pkgs.arbitre;
+                };
                 statix.enable = true;
                 deadnix = {
                   enable = true;
