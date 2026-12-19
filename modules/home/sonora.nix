@@ -8,9 +8,11 @@
     programs.sonora = {
       enable = true;
       settings = {
-        provider = "apple";
-        gapless = true;
-        close_to_tray = true;
+        general = {
+          provider = "apple";
+          close_to_tray = true;
+        };
+        playback.gapless = true;
         appearance.theme = "system";
       };
     };
