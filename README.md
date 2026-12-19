@@ -80,38 +80,80 @@ environment in the app before switching.
 
 ### Updating local packages
 
-`nix develop` provides `nix-update`. For packages with a conventional GitHub
-source and inline hashes, run it from the repository root, then review the diff:
+[Update local packages](./.github/workflows/update-packages.yml) runs daily
+at 09:23 UTC and can also be run manually from Actions on the default branch.
+It maintains one open pull request per group when updates are available.
+Each run refreshes the same branch and PR description with the current
+version changes relative to the default branch.
 
-```bash
-nix-update --flake sem-cli --override-filename pkgs/sem-cli/package.nix --build
-nix-update --flake tpm-keyring-unlock --override-filename pkgs/tpm-keyring-unlock/package.nix --build
-nix-update --flake traceway --override-filename pkgs/traceway/package.nix \
-  --version-regex 'backend/v(.*)' --subpackage cli --subpackage frontend --build
-nix build --no-link .#traceway.cli
-git diff -- pkgs/
+- **dev** includes Arbitre, Boat, everystate, instabox, lizard-cli,
+  sem-cli and tpm-keyring-unlock.
+- **infra** includes Traceway and TREK.
+
+Each changed package (or Vault's generated TREK service) must build on
+x86_64-linux. Failed updates are excluded and reported as CI failures after
+the successful updates are grouped. Approve the full build workflow on each
+PR and review release notes for module or migration changes before merging.
+Dependabot handles flake inputs separately.
+
+[packages.toml](./.github/packages.toml) sets a **48-hour cooldown** for both
+groups. The updater selects the newest stable version that has been published
+for at least that long, even if newer releases are still waiting. It uses
+GitHub release publication times or npm version timestamps. For containers,
+both the release and the Docker Hub tag's last push must clear the cooldown.
+Existing pins are never downgraded.
+
+Set `cooldown` under `[dev]` or `[infra]` or override it in a package table.
+Use whole weeks, days, hours, minutes or seconds, such as `"1w"`, `"2d"`,
+`"48h"`, `"1d12h"` or `"30m"`. Set `"0s"` to skip only the age check.
+The same rules apply to manual runs.
+
+To add a package, expose it in the flake and specify its release source.
+For example, this package waits seven days regardless of the group setting.
+
+```toml
+[dev.example]
+repo = "owner/example"
+cooldown = "7d"
 ```
 
-Run the TPM and Traceway updates on Linux. `nix-update` updates source and
-supported dependency hashes; `--build` checks the resulting package. Add
-`--version <version>` to select a release. To make another ordinary package
-updateable this way, expose it under `packages` in `flake.nix` and keep its
-version and hashes in its Nix file. New files must be tracked by Git for flake
-evaluation.
+GitHub tags default to `vX.Y.Z`. Set `tag_prefix` for other prefixes or use
+`npm = "package-name"` in place of `repo` for npm.
+The default runs `nix-update` against
+`pkgs/example/package.nix` and builds `.#example` when the file changes.
+Use `file`, `args` and `build` to override the path, pass extra updater
+arguments or specify a list of flake outputs to build.
 
-Traceway shares its source and version across the backend, CLI, and frontend;
-the subpackage flags refresh their separate Go and npm hashes. Check that the
-matching backend and CLI release tags still point to the same commit. The
-backend build includes the frontend; the separate build checks the CLI.
+Run one package or a whole group from the repository root on x86_64 Linux
+with Python 3.11 or newer and GitHub CLI authenticated:
 
-`boat` packages upstream release binaries in `pkgs/boat/package.nix`. Find the
-production tag from the redirect of
-`https://boat.dev/api/boat/cli/download?platform=linux-x64&channel=prod`;
-the repository's latest release may be another component or a staging build.
-Update the version and each platform's hash with `nix store prefetch-file --json`
-against its versioned GitHub asset URL, then run
-`nix build --no-link .#boat .#boat.tests.version`. Refresh the license hash if it
-changes. The package disables Boat's automatic updater; updates go through Nix.
+```bash
+python3 .github/update-packages.py --package boat
+python3 .github/update-packages.py --group infra
+```
+
+Traceway shares a source tree across the backend, CLI and frontend. The
+updater checks that both release tags resolve to the same commit, refreshes
+the separate Go and npm hashes and builds the backend and CLI.
+
+Boat follows stable `boat-cli-vX.Y.Z` releases on GitHub. The updater reads
+the binary hashes for all three platforms and refreshes the license hash.
+CI builds the Linux package and runs its version test.
+
+TREK follows the latest stable GitHub release and pins the matching Docker
+Hub manifest digest after checking Linux AMD64 support. Review the release
+notes for database migrations, backup requirements, OIDC and container
+changes before merging. Building the service does not run the container.
+
+On Vault, the first start after the 5.2 upgrade stops the old container
+before copying existing data and uploads to `/var/lib/trek/pre-5.2`.
+Allow enough free space for both volumes. After verifying login, trips
+and attachments, the backup can be removed manually. Leave
+`/var/lib/trek/.pre-5.2-checked` in place to prevent another copy.
+Fresh installations record the same marker without taking a backup.
+
+Run the offline updater and migration regression tests on x86_64 Linux with
+`nix build --no-link .#checks.x86_64-linux.{update-packages,migrations}`.
 
 `cb` is a local script with no upstream version. Flake inputs such as `smolvm`
 are maintained through `flake.lock` instead.

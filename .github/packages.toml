@@ -1,0 +1,51 @@
+# Tables are grouped by PR branch. The defaults run nix-update against
+# pkgs/<name>/package.nix and build .#<name> when the file changes.
+# Packages inherit cooldown from their group. Set cooldown = "0s" to opt out.
+[dev]
+cooldown = "48h"
+
+[dev.arbitre]
+repo = "jdx/arbitre"
+
+[dev.boat]
+updater = "github-assets"
+repo = "ariana-dot-dev/agent-server"
+tag_prefix = "boat-cli-v"
+asset_prefix = "boat-"
+license = "LICENSE"
+build = ["boat", "boat.tests.version"]
+
+[dev.everystate]
+repo = "mattzcarey/everystate"
+
+[dev.instabox]
+npm = "instabox"
+build = ["instabox", "instabox.tests.version"]
+
+[dev.lizard-cli]
+repo = "lizard-build/lizard-cli"
+build = ["lizard-cli", "lizard-cli.tests.version"]
+
+[dev.sem-cli]
+repo = "Ataraxy-Labs/sem"
+
+[dev.tpm-keyring-unlock]
+repo = "dmitriitimoshenko/tpm-keyring-unlock"
+
+[infra]
+cooldown = "48h"
+
+[infra.traceway]
+repo = "tracewayapp/traceway"
+tag_prefix = "backend/v"
+args = ["--subpackage", "cli", "--subpackage", "frontend"]
+matching_tags = ["backend/v{version}", "cli/v{version}"]
+build = ["traceway", "traceway.cli"]
+
+[infra.trek]
+updater = "docker-hub"
+repo = "liketrek/TREK"
+image = "mauriceboe/trek"
+platform = "linux/amd64"
+file = "modules/nixos/trek.nix"
+build = ['nixosConfigurations.vault.config.systemd.units."podman-trek.service".unit']

@@ -1,0 +1,77 @@
+name: Update local packages
+
+on:
+  schedule:
+    - cron: "23 9 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: update-local-packages
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  update:
+    permissions:
+      contents: write
+      pull-requests: write
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        group: [dev, infra]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/share/boost /usr/local/lib/node_modules \
+            "$AGENT_TOOLSDIRECTORY" || true
+          df -h /
+
+      - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+        with:
+          determinate: true
+          github-token: ${{ github.token }}
+          extra-conf: |
+            accept-flake-config = true
+            cores = 2
+            fallback = true
+            min-free = 2147483648
+            max-free = 6442450944
+
+      - name: Update and build each package independently
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          UPDATE_GROUP: ${{ matrix.group }}
+        run: python3 .github/update-packages.py --group "$UPDATE_GROUP"
+
+      - uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        # Reconcile stale PRs on a clean run, but never close one due to failed checks.
+        if: steps.update.outputs.changed != '' || steps.update.outputs.failed == ''
+        with:
+          branch: automation/nix-update/${{ matrix.group }}
+          delete-branch: true
+          add-paths: ${{ steps.update.outputs.paths }}
+          sign-commits: true
+          title: "Update ${{ matrix.group }}"
+          commit-message: "pkgs: update ${{ steps.update.outputs.changed }}"
+          body: |
+            | Package | Current | Proposed |
+            | --- | --- | --- |
+            ${{ steps.update.outputs.rows }}
+
+            Checked on x86_64-linux.
+            Review upstream release notes and any required module or migration changes before merging.
+
+      - name: Report failed updates after publishing successful changes
+        if: steps.update.outputs.failed != ''
+        run: exit 1

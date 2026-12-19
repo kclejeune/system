@@ -808,6 +808,15 @@
             checks = lib.optionalAttrs (system == "x86_64-linux") (
               pkgs.deploy-rs.lib.deployChecks self.deploy
               // {
+                update-packages =
+                  pkgs.runCommand "test-update-packages"
+                    {
+                      UPDATER = ./.github/update-packages.py;
+                    }
+                    ''
+                      ${lib.getExe pkgs.python3} ${./.github/tests/test_updates.py}
+                      touch "$out"
+                    '';
                 migrations =
                   let
                     home = self.nixosConfigurations.wally.config.home-manager.users.kclejeune;
