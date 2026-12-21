@@ -205,6 +205,14 @@
 
         mkHomelab = modules: mkNixos ([ config.flake.nixosModules.homelab-node ] ++ modules);
 
+        headlessHosts = [
+          "gateway"
+          "haven"
+          "forge"
+          "vault"
+          "atlas"
+        ];
+
         inherit (import ./modules/_lib.nix) mkNixpkgsArgs;
       in
       {
@@ -357,7 +365,7 @@
           ];
         };
 
-        # Headless hosts only; root SSH is off, so deploy as the user with sudo.
+        # Root SSH is off, so deploy as the user with sudo (pam_rssh).
         flake.deploy.nodes =
           let
             mkNode = subdomain: host: {
@@ -373,13 +381,9 @@
                   config.flake.nixosConfigurations.${host};
             };
           in
-          lib.genAttrs [
-            "gateway"
-            "haven"
-            "forge"
-            "vault"
-            "atlas"
-          ] (mkNode config.flake.lib.site.tailnetDomain);
+          lib.genAttrs (builtins.attrNames config.flake.nixosConfigurations) (
+            mkNode config.flake.lib.site.tailnetDomain
+          );
 
         flake.darwinConfigurations = lib.mergeAttrsList (
           lib.map (system: {
@@ -720,7 +724,7 @@
               );
             };
 
-            # No args deploys every node; scope with `nix run .#deploy -- '.#forge'`.
+            # No args deploys headless hosts; scope with `nix run .#deploy -- '.#wally'`.
             apps.deploy = {
               type = "app";
               program = lib.getExe (
@@ -735,8 +739,11 @@
                     # profile, so what's deployed is validated); run `nix flake
                     # check`, or plain `deploy` from `nix develop`, for the full
                     # gate.
-                    # Default to all nodes in this flake when no target is given.
-                    if [ "$#" -eq 0 ]; then set -- "."; fi
+                    # Default to headless hosts when no target is given; laptops
+                    # must be targeted explicitly (e.g. `.#wally`).
+                    if [ "$#" -eq 0 ]; then
+                      set -- --targets ${lib.concatMapStringsSep " " (h: ".#${h}") headlessHosts}
+                    fi
                     exec deploy --skip-checks "$@"
                   '';
                 }
