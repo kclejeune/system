@@ -69,7 +69,10 @@ _: {
       ++ lib.optional (
         config.desktop.enable && pkgs.stdenv.hostPlatform.isLinux
       ) pkgs.llm-agents.herdr-app
-      ++ lib.optional (config.desktop.enable && pkgs.stdenv.hostPlatform.isLinux) pkgs.sheprd;
+      # Sheprd bundles a pinned herdr-core; prefer pkgs.llm-agents.herdr-core on PATH.
+      ++ lib.optional (config.desktop.enable && pkgs.stdenv.hostPlatform.isLinux) (
+        lib.lowPrio pkgs.sheprd
+      );
 
       xdg.configFile = lib.mkIf config.desktop.enable {
         "herdr-app/themes/one-half-light.json".source = appTheme "OneHalfLight";
