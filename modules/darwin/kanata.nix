@@ -63,6 +63,22 @@ _: {
           };
         }
 
+        # nix-darwin applies the mapping as root during activation and at boot,
+        # but login resets it, so after a reboot Caps Lock stayed raw until the
+        # next switch. Reapply it from the user session.
+        (lib.mkIf (config.system.keyboard.userKeyMapping != [ ]) {
+          launchd.user.agents.hidutil-key-mapping.serviceConfig = {
+            ProgramArguments = [
+              "/usr/bin/hidutil"
+              "property"
+              "--set"
+              (builtins.toJSON { UserKeyMapping = config.system.keyboard.userKeyMapping; })
+            ];
+            RunAtLoad = true;
+            StandardOutPath = "/dev/null";
+          };
+        })
+
         (lib.mkIf cfg.enable {
           environment.systemPackages = [ kanata ];
 

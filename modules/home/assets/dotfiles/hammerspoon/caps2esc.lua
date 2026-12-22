@@ -8,7 +8,12 @@
 -- A tap sends Escape on release only if nothing else was pressed in between:
 -- no key, mouse button, or other modifier. The tap has no time limit, matching keyd.
 local types = hs.eventtap.event.types
-local LEFT_CTRL = hs.keycodes.map.ctrl
+-- System Settings > Keyboard > Modifier Keys maps Caps Lock to Right Ctrl, so
+-- accept either side.
+local CTRL_KEYS = {
+    [hs.keycodes.map.ctrl] = true,
+    [hs.keycodes.map.rightctrl] = true,
+}
 
 local ctrlDown = false
 local sendEscape = false
@@ -23,7 +28,7 @@ local function escapeEvents()
 end
 
 local function onFlagsChanged(evt)
-    if evt:getKeyCode() ~= LEFT_CTRL then
+    if not CTRL_KEYS[evt:getKeyCode()] then
         -- Another modifier changed during the hold (e.g. Ctrl+Shift): treat it
         -- as a chord, not a tap.
         if ctrlDown then
