@@ -595,6 +595,28 @@
               });
             sparkles = inputs.sparkles.packages.${prev.stdenv.hostPlatform.system}.default;
 
+            # TestVersionWithoutHostname invokes sandbox-exec, which fails inside
+            # the Nix Darwin sandbox. Merge with nixpkgs' existing -skip pattern
+            # because Go's -skip flag keeps only its last occurrence.
+            flyctl =
+              if final.stdenv.hostPlatform.isDarwin then
+                prev.flyctl.overrideAttrs (old: {
+                  checkFlags =
+                    let
+                      existing = old.checkFlags or [ ];
+                      skipFlag = final.lib.findFirst (final.lib.hasPrefix "-skip=") null existing;
+                      withoutSkip = final.lib.filter (f: !final.lib.hasPrefix "-skip=" f) existing;
+                      pattern =
+                        if skipFlag == null then
+                          "TestVersionWithoutHostname"
+                        else
+                          "${final.lib.removePrefix "-skip=" skipFlag}|TestVersionWithoutHostname";
+                    in
+                    withoutSkip ++ [ "-skip=${pattern}" ];
+                })
+              else
+                prev.flyctl;
+
             # Tight wall-clock bounds do not hold on the resource-constrained
             # macOS runner. Drop these once upstream gates them on Darwin.
             worktrunk = prev.worktrunk.overrideAttrs (old: {
