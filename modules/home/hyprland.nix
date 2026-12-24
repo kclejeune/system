@@ -139,6 +139,31 @@ in
         builtins.fromJSON (builtins.readFile ./assets/noctalia/plugins.json)
       );
 
+      # Carry the two local noctalia-shell patches on top of upstream legacy-v4
+      # plus the upstream quickshell fix (0fed22a2c47d): PamSubprocess::conversation
+      # freed the stack-allocated `responseArray` out-param instead of `responses`,
+      # segfaulting in jemalloc when IPC writes fail (e.g. lockScreen.restartAuth
+      # on resume).
+      noctaliaPkgs =
+        inputs.noctalia.inputs.nixpkgs.legacyPackages.${pkgs.stdenv.hostPlatform.system}.appendOverlays
+          [
+            inputs.noctalia.overlays.default
+            (_final: prev: {
+              quickshell = prev.quickshell.overrideAttrs (old: {
+                postPatch = (old.postPatch or "") + ''
+                  substituteInPlace src/services/pam/subprocess.cpp \
+                    --replace-fail 'free(responseArray);' 'free(responses);'
+                '';
+              });
+              noctalia-shell = prev.noctalia-shell.overrideAttrs (old: {
+                patches = (old.patches or [ ]) ++ [
+                  ./assets/noctalia/restart-auth.patch
+                  ./assets/noctalia/bluetooth-resume.patch
+                ];
+              });
+            })
+          ];
+
       # ipcFilter also unwraps the `state all` envelope.
       stripFilter = "del(.hooks.darkModeChange) | del(.settingsVersion)";
       ipcFilter = ".settings | ${stripFilter}";
@@ -621,7 +646,10 @@ in
       };
 
       # Started from exec-once; upstream deprecated its systemd unit.
-      programs.noctalia-shell.enable = true;
+      programs.noctalia-shell = {
+        enable = true;
+        package = noctaliaPkgs.noctalia-shell;
+      };
 
       programs.luciole = {
         enable = true;

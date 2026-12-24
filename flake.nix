@@ -137,9 +137,11 @@
     rust-overlay.url = "github:oxalica/rust-overlay";
     rust-overlay.inputs.nixpkgs.follows = "nixpkgs";
 
-    # Fork for the `lockScreen.restartAuth` IPC used by hyprland.nix's
-    # lock-before-sleep (fingerprint after resume). Revert once merged upstream.
-    noctalia.url = "github:kclejeune/noctalia-shell/kcl/restart-auth-support";
+    # Pinned to upstream legacy-v4 (the last Quickshell/QML branch; v5 is a C++
+    # rewrite). Local patches in modules/home/assets/noctalia/ carry restartAuth
+    # and the Bluetooth resume fix, and modules/home/hyprland.nix patches the
+    # quickshell PAM free() crash.
+    noctalia.url = "github:noctalia-dev/noctalia-shell/legacy-v4";
     # Qt 6.12 breaks this pinned Noctalia/Quickshell; keep its working Qt until updated.
     noctalia.inputs.nixpkgs.url = "github:nixos/nixpkgs/6510408d147d8c5e6d76043e899e9251756f6a75";
     noctalia.inputs.noctalia-qs.inputs.treefmt-nix.follows = "treefmt-nix";

@@ -1,0 +1,55 @@
+From 954b7f08b24698bb04af407e986ade6df9f7bd30 Mon Sep 17 00:00:00 2001
+From: Kennan LeJeune <kennan@case.edu>
+Date: Sun, 10 May 2026 10:09:30 -0400
+Subject: [PATCH] fix(BluetoothService): keep adapter on after resume from
+ suspend
+
+bluez 5.86+ bluetoothctl produces no stdout when run without a TTY
+(e.g. via Quickshell.Io.Process), so the post-resume poll's Powered
+regex never matched and the parser fell through to powered=false. That
+write-back called bluez Adapter1.Powered=false and actually disabled
+the radio every time the system woke up.
+
+Pipe `show` through stdin so bluetoothctl runs as a one-shot, and bail
+out instead of forcing a state when the output still can't be parsed.
+---
+ Services/Networking/BluetoothService.qml | 19 ++++++++++++++-----
+ 1 file changed, 14 insertions(+), 5 deletions(-)
+
+diff --git a/Services/Networking/BluetoothService.qml b/Services/Networking/BluetoothService.qml
+index 9146763dd5..ce06878743 100644
+--- a/Services/Networking/BluetoothService.qml
++++ b/Services/Networking/BluetoothService.qml
+@@ -487,18 +487,27 @@ Singleton {
+     }
+   }
+ 
+-  // Poll Bluetooth power state with bluetoothctl to handle a Quickshell bug on resume after suspend
++  // Poll Bluetooth power state to handle a Quickshell bug on resume after suspend.
++  // Why `sh -c "echo show | bluetoothctl"` instead of `bluetoothctl show`: bluez 5.86+
++  // bluetoothctl behaves like an interactive shell and produces NO stdout when invoked
++  // without a TTY (e.g. via Quickshell.Io.Process). Piping `show` through stdin makes
++  // it behave like a one-shot command and emit the expected `Powered:` line.
++  // Why guard the parse: if we still get empty output (bluetoothd unreachable, etc.)
++  // the regex won't match — we MUST NOT default `powered` to false and write it back,
++  // because `adapter.enabled = false` calls bluez Adapter1.Powered=false and actively
++  // turns the radio off. Bail out instead of forcing a state we don't actually know.
+   Process {
+     id: ctlPollProcess
+-    command: ["bluetoothctl", "show"]
++    command: ["sh", "-c", "echo show | bluetoothctl"]
+     running: false
+     stdout: StdioCollector {
+       onStreamFinished: {
+-        var powered = false;
+         var mp = text.match(/\bPowered:\s*(yes|no)\b/i);
+-        if (mp) {
+-          powered = mp[1].toLowerCase() === 'yes';
++        if (!mp) {
++          Logger.d("Bluetooth", "Skipping power-state sync: could not parse bluetoothctl output");
++          return;
+         }
++        var powered = mp[1].toLowerCase() === 'yes';
+         if (adapter.enabled !== powered) {
+           adapter.enabled = powered;
+         }

@@ -1,0 +1,81 @@
+From 8a0d3debc85c1ba7e3fdfe8089359e5e5807e08f Mon Sep 17 00:00:00 2001
+From: Kennan LeJeune <kennan@case.edu>
+Date: Mon, 27 Apr 2026 15:37:37 -0400
+Subject: [PATCH] support restartAuth IPC
+
+---
+ Modules/LockScreen/LockContext.qml | 19 +++++++++++++++++++
+ Modules/LockScreen/LockScreen.qml  |  5 +++++
+ Services/Control/IPCService.qml    | 13 +++++++++++++
+ 3 files changed, 37 insertions(+)
+
+diff --git a/Modules/LockScreen/LockContext.qml b/Modules/LockScreen/LockContext.qml
+index 40a6b35dfd..79d5a2cff1 100644
+--- a/Modules/LockScreen/LockContext.qml
++++ b/Modules/LockScreen/LockContext.qml
+@@ -111,6 +111,25 @@ Scope {
+     pam.start();
+   }
+ 
++  // Abort any in-flight PAM auth and start a fresh one. Useful when the
++  // backing auth device (e.g. a USB fingerprint reader) re-enumerates and
++  // invalidates the current Verify session — the most common case being
++  // resume from suspend, which leaves pam_fprintd holding a stale handle.
++  function restartAuth() {
++    if (!pamReady) {
++      Logger.w("LockContext", "PAM not ready yet, ignoring restartAuth");
++      return;
++    }
++    Logger.i("LockContext", "Restarting PAM authentication");
++    pam.abort();
++    currentText = "";
++    waitingForPassword = false;
++    unlockInProgress = false;
++    showFailure = false;
++    showInfo = false;
++    pam.start();
++  }
++
+   Process {
+     id: occupyFingerprintSensorProc
+     command: ["fprintd-verify"]
+diff --git a/Modules/LockScreen/LockScreen.qml b/Modules/LockScreen/LockScreen.qml
+index 88698b58f5..fa62c6a294 100644
+--- a/Modules/LockScreen/LockScreen.qml
++++ b/Modules/LockScreen/LockScreen.qml
+@@ -66,6 +66,11 @@ Loader {
+     Item {
+       id: lockContainer
+ 
++      // Exposed for IPC consumers (lockScreen.restartAuth) so callers can
++      // reach LockContext through PanelService.lockScreen.item.context
++      // without poking at internal ids.
++      readonly property alias context: lockContext
++
+       LockContext {
+         id: lockContext
+         onUnlocked: {
+diff --git a/Services/Control/IPCService.qml b/Services/Control/IPCService.qml
+index d8308e5de4..34b385deb5 100644
+--- a/Services/Control/IPCService.qml
++++ b/Services/Control/IPCService.qml
+@@ -415,6 +415,19 @@ Singleton {
+         CompositorService.lock();
+       }
+     }
++
++    // Abort any in-flight PAM auth and restart it on the active lock
++    // surface. Intended for callers that observe a state change which
++    // invalidates the current auth attempt — e.g. a system-level
++    // post-resume hook reacting to fingerprint readers re-enumerating
++    // across suspend.
++    function restartAuth() {
++      const ls = PanelService.lockScreen;
++      if (!ls || !ls.active || !ls.item || !ls.item.context) {
++        return;
++      }
++      ls.item.context.restartAuth();
++    }
+   }
+ 
+   IpcHandler {
