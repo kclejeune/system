@@ -58,7 +58,7 @@
     hex-dictation.inputs.nixpkgs.follows = "nixos-unstable";
     hex-dictation.inputs.home-manager.follows = "home-manager";
 
-    iets.url = "github:numtide/iets/v0.4.1";
+    iets.url = "github:numtide/iets/v0.5.0";
     iets.inputs.nixpkgs.follows = "nixpkgs";
     iets.inputs.crane.follows = "crane";
 
