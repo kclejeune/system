@@ -11,17 +11,17 @@
 
 buildNpmPackage (finalAttrs: {
   pname = "lizard-cli";
-  version = "4.0.151";
+  version = "4.0.153";
 
   src = fetchFromGitHub {
     owner = "lizard-build";
     repo = "lizard-cli";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-TnA11k6cqXQqDKbm+qUIO+ErLs0SSJ/tbuEbv6IgsPk=";
+    hash = "sha256-RFUg+yFxcTRV5v+VKZkIxg/Xxcp9R13ba94/DMDnpmI=";
   };
 
   nodejs = nodejs_22;
-  npmDepsHash = "sha256-fLD/KXIFtzedUGjuuHWdNoOEb/I5R60lUuIRwnqQk44=";
+  npmDepsHash = "sha256-RchT3hWa3uhbuEwy8XDBscDJMyrmM4GZsJnL2iK9pM4=";
 
   makeWrapperArgs = [
     "--set"
