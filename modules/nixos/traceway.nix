@@ -342,6 +342,7 @@ _: {
           {
             forceSSL = true;
             enableACME = true;
+            acmeRoot = null;
             # Source-map uploads and recording chunks exceed nginx's 1m default.
             #
             # The app sets no security headers itself and keeps its JWT in

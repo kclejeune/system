@@ -154,6 +154,7 @@ _: {
               serverAliases = [ "${sub}.${config.site.proxyDomain}" ];
               extraConfig = ''
                 ${tlsBlock}
+                header Strict-Transport-Security "max-age=63072000"
                 ${mkTracing sub}
                 ${cfg.extraDirectives.${sub} or ""}
                 ${mkReverseProxy upstream}

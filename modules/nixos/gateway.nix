@@ -84,6 +84,8 @@ in
       mkHttpsVhost = extra: {
         forceSSL = true;
         enableACME = true;
+        # Inherit Cloudflare DNS-01 instead of nginx's default HTTP-01 webroot.
+        acmeRoot = null;
         # Per-host rather than includeSubDomains: kclj.io has unrelated hosts.
         extraConfig = ''
           add_header Strict-Transport-Security "max-age=63072000" always;
@@ -744,7 +746,7 @@ in
         package = pkgs.multiverse.tip.nginx;
         defaultSSLListenPort = nginxInternalSSLPort;
         # The 443 SNI stream re-proxies here over loopback with PROXY protocol to
-        # carry the client IP. Port 80 (ACME + redirects) is direct and must not
+        # carry the client IP. Port 80 (redirects) is direct and must not
         # expect it.
         defaultListen =
           map

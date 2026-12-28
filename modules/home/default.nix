@@ -81,6 +81,7 @@ in
           settings = {
             git.useExternalDiffGitConfig = true;
             git.overrideGpg = true;
+            update.method = "never";
           };
         };
         lazysql.enable = true;
