@@ -16,22 +16,22 @@ let
   platforms = {
     x86_64-linux = {
       target = "linux-x64";
-      hash = "sha256-iAxriEb3ZDb0I6pSJIilJzpU7ZghPThwwHmlvdxfS+A=";
+      hash = "sha256-H/qp0rNhj9uoIivRqS3Nqlulk1glC+1NprMlFSZuQYQ=";
     };
     aarch64-linux = {
       target = "linux-arm64";
-      hash = "sha256-+D46uOjxdr/aTPf3CD+qLqIO+3LQ++9Y9JnvjhvEWbM=";
+      hash = "sha256-IVj/wcwxvqvjnFEIjsCHNlUURRwOYxOR+HOHmd55UmE=";
     };
     aarch64-darwin = {
       target = "darwin-arm64";
-      hash = "sha256-LnU9KTnVyqxukw7xZ2OSrSlZxr+qnpr4dGBAXhjtaJs=";
+      hash = "sha256-tztonsEJAMs9z5dQjsgtA+RoCFQmyLVWD+hpQnCc+Q8=";
     };
   };
   platform = platforms.${stdenvNoCC.hostPlatform.system};
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "boat";
-  version = "1.0.180";
+  version = "1.0.200";
 
   src = fetchurl {
     url = "https://github.com/ariana-dot-dev/agent-server/releases/download/boat-cli-v${finalAttrs.version}/boat-${platform.target}";
