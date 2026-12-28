@@ -56,13 +56,22 @@ jobs:
           NIMBUS_ENDPOINT: ${{ vars.NIMBUS_ENDPOINT }}
           NIMBUS_AUTH_TOKEN: ${{ secrets.NIMBUS_AUTH_TOKEN }}
         run: |
+          results="$RUNNER_TEMP/build-results.json"
           nimbus watch-exec --jobs 2 kclejeune nix-fast-build \
             --flake ".#cacheable.${{ matrix.system }}" \
             --no-nom \
             --skip-cached \
+            --result-file "$results" \
             --eval-workers ${{ matrix.eval-workers }} \
             --eval-max-memory-size ${{ matrix.eval-max-memory }} \
             -j ${{ matrix.build-jobs }}
+
+          # Warm store hits produce no filesystem events for watch-exec.
+          # Let Nimbus check their closures against the remote cache in one batch.
+          paths=$(jq -r '[.results[] | select(.cacheStatus == "local") | .outputs[]] | unique[]' "$results")
+          if [[ -n "$paths" ]]; then
+            nimbus push --jobs 2 --stdin kclejeune <<< "$paths"
+          fi
 
       - name: Report memory pressure after build failure
         if: failure() && matrix.system == 'x86_64-linux'
