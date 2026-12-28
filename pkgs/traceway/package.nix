@@ -6,13 +6,13 @@
 }:
 
 let
-  version = "2.1.21";
+  version = "2.2.1";
 
   src = fetchFromGitHub {
     owner = "tracewayapp";
     repo = "traceway";
     tag = "backend/v${version}";
-    hash = "sha256-bq/xayk7iF1UfnBUAXfAAXryudRimqebAUXTfGLW8j4=";
+    hash = "sha256-R7rHRJjTg9OCSSpi7UxSYJMMm3psChL2niMrUgFAXeQ=";
   };
 
   goPackage =
@@ -32,7 +32,7 @@ let
     pname = "traceway-frontend";
     inherit version src;
     sourceRoot = "${src.name}/frontend";
-    npmDepsHash = "sha256-NcvgR0x+ia8/XKcqMPHv4HfOsE2fedsyOtp0vz0fC/w=";
+    npmDepsHash = "sha256-fay77DiGweEaL3q2NtvRtCtSSLl5TNDRCJnXiILY+4I=";
 
     env.CLOUD_MODE = "false";
 
