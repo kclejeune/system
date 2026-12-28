@@ -805,8 +805,10 @@ in
           limit_req_zone $authelia_ratelimit_key zone=authelia_api:10m rate=10r/s;
           limit_conn_zone $gateway_client_addr zone=per_ip:10m;
 
+          # Keep the combined log prefix for CrowdSec. HTTPS uses the internal listener port.
           log_format gateway '$gateway_client_addr - $remote_user [$time_local] "$request" '
-                             '$status $body_bytes_sent "$http_referer" "$http_user_agent"';
+                             '$status $body_bytes_sent "$http_referer" "$http_user_agent" '
+                             'scheme=$scheme server_port=$server_port host="$host"';
           access_log /var/log/nginx/access.log gateway;
           error_log /var/log/nginx/error.log;
         '';
