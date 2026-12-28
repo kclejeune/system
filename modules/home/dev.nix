@@ -213,14 +213,13 @@
               t3code-unwrapped = llm-agents.t3code.unwrapped.overrideAttrs (old: {
                 postPatch = (old.postPatch or "") + ''
                   substituteInPlace apps/desktop/src/window/DesktopWindow.ts \
-                    --replace-fail 'window.on("close", () => {' 'window.on("close", (event) => {
-                        if (!Effect.runSync(Ref.get(desktopState.quitting))) {
-                          event.preventDefault();
-                          clearBoundsPersist();
-                          persistCurrentBounds();
-                          window.hide();
-                          return;
-                        }'
+                    --replace-fail 'if (sessionEnding || trayHostCheck === "missing" || !runSync(shouldHideOnClose)) return;' \
+                      'if (!sessionEnding && !runSync(Ref.get(desktopState.quitting))) {
+                        event.preventDefault();
+                        window.hide();
+                        return;
+                      }
+                      if (sessionEnding || trayHostCheck === "missing" || !runSync(shouldHideOnClose)) return;'
                 '';
               });
             };

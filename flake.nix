@@ -503,6 +503,7 @@
                 postFixup = final.lib.optionalString final.stdenv.hostPlatform.isLinux (
                   rename ".opencode2-wrapped" ".opencode-wrapped" old.postFixup
                 );
+                postInstallCheck = rename "$out/bin/opencode2" "$out/bin/opencode" old.postInstallCheck;
                 meta = old.meta // {
                   mainProgram = "opencode";
                 };
