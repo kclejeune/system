@@ -10,16 +10,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "arbitre";
-  version = "3.1.0";
+  version = "3.2.0";
 
   src = fetchFromGitHub {
     owner = "jdx";
     repo = "arbitre";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-v6kC1LjasvsMu6r2qyJrMW+Tu7pcJFD/37kKa+9OzIM=";
+    hash = "sha256-Ub8JLkw7vcxTZ/DPKiA+nrFB3g7PQeaGWOVy+tTbWcM=";
   };
 
-  cargoHash = "sha256-XGywepkN3/KadbgtJvPJtHHe4sgOxEH7V/46cbZeLNY=";
+  cargoHash = "sha256-WcpYuNxxDaFYPwqP5mx+trG6RzlDjy7FBavs74shQiY=";
   cargoBuildFlags = [
     "--package"
     "arbitre"
