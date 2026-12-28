@@ -58,7 +58,7 @@
     hex-dictation.inputs.nixpkgs.follows = "nixos-unstable";
     hex-dictation.inputs.home-manager.follows = "home-manager";
 
-    iets.url = "github:numtide/iets/v0.4.1";
+    iets.url = "github:numtide/iets/v0.5.1";
     iets.inputs.nixpkgs.follows = "nixpkgs";
     iets.inputs.crane.follows = "crane";
 
@@ -503,6 +503,7 @@
                 postFixup = final.lib.optionalString final.stdenv.hostPlatform.isLinux (
                   rename ".opencode2-wrapped" ".opencode-wrapped" old.postFixup
                 );
+                postInstallCheck = rename "$out/bin/opencode2" "$out/bin/opencode" old.postInstallCheck;
                 meta = old.meta // {
                   mainProgram = "opencode";
                 };
