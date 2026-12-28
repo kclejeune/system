@@ -8,16 +8,16 @@
 
 rustPlatform.buildRustPackage (finalAttrs: {
   pname = "everystate";
-  version = "0.4.13";
+  version = "0.4.14";
 
   src = fetchFromGitHub {
     owner = "mattzcarey";
     repo = "everystate";
     tag = "v${finalAttrs.version}";
-    hash = "sha256-S5WO+38y3DR47QJAvNSq5s4r4S+A1wsgkKsTMR56H2g=";
+    hash = "sha256-hFgqzAWdKWboNVXx5kpODoCIuArvuHW4Vz6PZvbvMvQ=";
   };
 
-  cargoHash = "sha256-96M0WitsEE06x9Keoqi097T51vbwcDRP3SEddvdtSHs=";
+  cargoHash = "sha256-OxsR3UV3BG9O8/8w+4bv0YVgHFOgMcudPKlw+PjE2wQ=";
 
   # `-store sqlite:FILE`. nixpkgs links libsqlite3-sys against the system SQLite.
   buildFeatures = [ "sqlite" ];
