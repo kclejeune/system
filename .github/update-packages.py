@@ -243,6 +243,20 @@ def update(name, cfg, path, original):
         check_tags(cfg, after)
     targets = [f".#{attr}" for attr in cfg.get("build", [name])]
     subprocess.run(["nix", "build", "--no-link", *targets], check=True)
+    return before, after
+
+
+def pr_title(group, changes):
+    if not changes:
+        return ""
+    if len(changes) == 1:
+        name, before, after = changes[0]
+        return f"build(deps): bump {name} from {before} to {after}"
+    names = ", ".join(name for name, _, _ in changes)
+    return f"build(deps): bump {len(changes)} {group} packages ({names})"
+
+
+def package_row(name, cfg, before, after):
     label = (
         f"[{name}](https://github.com/{cfg['repo']}/releases)"
         if "repo" in cfg
@@ -251,7 +265,7 @@ def update(name, cfg, path, original):
     return f"| {label} | {before} | {after} |"
 
 
-def run_group(packages):
+def run_group(packages, group=None):
     paths, rows, changed, failed = [], [], [], []
     for name, cfg in packages.items():
         path = Path(cfg.get("file", f"pkgs/{name}/package.nix"))
@@ -260,9 +274,10 @@ def run_group(packages):
         print(f"::group::{name}", flush=True)
         try:
             original = path.read_text()
-            row = update(name, cfg, path, original)
-            if row:
-                changed.append(name)
+            versions = update(name, cfg, path, original)
+            if versions:
+                row = package_row(name, cfg, *versions)
+                changed.append((name, *versions))
                 rows.append(row)
                 print(row)
         except (
@@ -284,7 +299,8 @@ def run_group(packages):
 
     if "GITHUB_OUTPUT" in os.environ:
         with open(os.environ["GITHUB_OUTPUT"], "a") as output:
-            print("changed=" + " ".join(changed), file=output)
+            print("title=" + pr_title(group, changed), file=output)
+            print("changed=" + " ".join(name for name, _, _ in changed), file=output)
             print("failed=" + " ".join(failed), file=output)
             for key, values in (("paths", paths), ("rows", rows)):
                 print(f"{key}<<EOF", *values, "EOF", sep="\n", file=output)
@@ -302,5 +318,6 @@ if __name__ == "__main__":
     selection.add_argument("--package", choices=packages)
     args = parser.parse_args()
     run_group(
-        groups[args.group] if args.group else {args.package: packages[args.package]}
+        groups[args.group] if args.group else {args.package: packages[args.package]},
+        args.group,
     )

@@ -1,0 +1,36 @@
+name: Set up Nix on Namespace
+description: Reuse the Nix store on Linux and the user cache on all platforms.
+runs:
+  using: composite
+  steps:
+    - name: Mount Nix caches
+      uses: namespacelabs/nscloud-cache-action@1124a6f3ce44e5cf84cc22111530961f4d2a15f9 # v1.7.0
+      with:
+        path: |
+          ~/.cache/nix
+          ${{ runner.os == 'Linux' && '/nix' || '' }}
+
+    # The volume retains the install receipt, but the fresh VM needs its own
+    # daemon, build users and config. A receipt makes the installer skip setup.
+    - name: Clear stale installer receipt
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        if [[ -f /nix/receipt.json ]] && ! command -v nix >/dev/null; then
+          sudo rm -f /nix/receipt.json
+        fi
+
+    - uses: DeterminateSystems/nix-installer-action@3138316df39ed29be04236d7ffc686fa525866aa # v23
+      with:
+        determinate: true
+        github-token: ${{ github.token }}
+        extra-conf: |
+          accept-flake-config = true
+          max-substitution-jobs = 4
+          cores = ${{ runner.os == 'Linux' && runner.arch == 'X64' && 4 || 2 }}
+          # Rebuild if a remote cache returns a truncated NAR.
+          fallback = true
+          min-free = 2147483648
+          max-free = 6442450944
+          extra-substituters = https://cache.kclj.io https://cache.numtide.com
+          extra-trusted-public-keys = cache.kclj.io-1:StGAmbogIZLS5IAQD2IQCbbmIjv3Sq8rl/AVEw4Sy7s= kclejeune:u0sa4anVXC4bKlzEsijdSlLyWVaEkApu6KWyDbbJMkk= cache.flakehub.com-3:hJuILl5sVK4iKm86JzgdXW12Y2Hwd5G07qKtHTOcDCM= nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs= noctalia.cachix.org-1:pCOR47nnMEo5thcxNDtzWpOxNFQsBRglJzxWPp3dkU4= niks3.numtide.com-1:DTx8wZduET09hRmMtKdQDxNNthLQETkc/yaX7M4qK0g=

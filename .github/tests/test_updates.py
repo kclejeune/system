@@ -143,6 +143,14 @@ cooldown = "0s"
             with self.assertRaises(ValueError):
                 api["check_tags"](cfg, "1.0.0")
 
+    def test_group_title(self):
+        changes = [("boat", "1", "2"), ("instabox", "3", "4")]
+        self.assertEqual(api["pr_title"]("dev", []), "")
+        self.assertEqual(
+            api["pr_title"]("dev", changes),
+            "build(deps): bump 2 dev packages (boat, instabox)",
+        )
+
     def test_failed_update_restores_edits_and_excludes_row(self):
         output = self.root / "output"
         files = {name: {"file": str(self.root / name)} for name in ("bad", "good")}
@@ -153,7 +161,7 @@ cooldown = "0s"
             path.write_text("changed")
             if name == "bad":
                 raise ValueError("fixture failure")
-            return "| good | 1 | 2 |"
+            return "1", "2"
 
         with (
             patch.dict(scope, update=update),
@@ -162,6 +170,7 @@ cooldown = "0s"
         ):
             api["run_group"](files)
         self.assertEqual((self.root / "bad").read_text(), "local edits")
+        self.assertIn("title=build(deps): bump good from 1 to 2\n", output.read_text())
         self.assertIn("changed=good\nfailed=bad", output.read_text())
         self.assertIn("| good | 1 | 2 |", output.read_text())
 

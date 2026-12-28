@@ -78,13 +78,30 @@ For a worker that owns `~/.t3` on port 3773 instead, also set
 `hm.services.t3code-worker.useDefaultDataDir = true;` and turn off Local
 environment in the app before switching.
 
+### CI runners and caches
+
+The [build matrix](./.github/workflows/build.yml) uses dedicated Namespace
+profiles. The package updater shares the x86_64 Linux profile. Only jobs on
+`master` can publish cache volume changes. PRs can reuse those snapshots.
+
+| Namespace profile     | vCPU | RAM   | Cache volume |
+| --------------------- | ---- | ----- | ------------ |
+| `system-linux-amd64`  | 8    | 32 GB | 100 GB       |
+| `system-linux-arm64`  | 4    | 16 GB | 50 GB        |
+| `system-darwin-arm64` | 6    | 14 GB | 20 GB        |
+
+[Setup](./.github/actions/setup-nix/action.yml) caches `~/.cache/nix` everywhere
+and `/nix` on Linux. On macOS the installer manages its own APFS store.
+Nimbus still publishes build outputs to the shared binary cache.
+
 ### Updating local packages
 
 [Update local packages](./.github/workflows/update-packages.yml) runs daily
 at 09:23 UTC and can also be run manually from Actions on the default branch.
 It maintains one open pull request per group when updates are available.
-Each run refreshes the same branch and PR description with the current
-version changes relative to the default branch.
+Each run refreshes the same branch and PR. The title shows the old and new
+versions for one package or the group, count and package names for several.
+The description lists all version changes relative to the default branch.
 
 - **dev** includes Arbitre, Boat, everystate, instabox, lizard-cli,
   sem-cli and tpm-keyring-unlock.
@@ -92,9 +109,15 @@ version changes relative to the default branch.
 
 Each changed package (or Vault's generated TREK service) must build on
 x86_64-linux. Failed updates are excluded and reported as CI failures after
-the successful updates are grouped. Approve the full build workflow on each
-PR and review release notes for module or migration changes before merging.
+the successful updates are grouped. Review release notes for module or
+migration changes before merging.
 Dependabot handles flake inputs separately.
+
+The PR publishing step uses the `REPO_ACCESS_TOKEN` Actions secret so full
+PR builds start automatically. When rotating it, use a fine-grained personal
+access token scoped to this repository with read and write access to
+**Contents** and **Pull requests**. The updater leaves branch commits unsigned.
+Squash-merge through GitHub so comin can verify the signed commit on `master`.
 
 [packages.toml](./.github/packages.toml) sets a **48-hour cooldown** for both
 groups. The updater selects the newest stable version that has been published
