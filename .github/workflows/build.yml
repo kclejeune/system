@@ -27,19 +27,19 @@ jobs:
             timeout-minutes: 240
             # Extra workers duplicated the shared NixOS evaluation and contended on SQLite.
             eval-workers: 1
-            eval-max-memory: 12288
+            eval-max-memory: 20480
             build-jobs: 2
           - system: aarch64-linux
             runner: namespace-profile-system-linux-arm64
             timeout-minutes: 120
             eval-workers: 2
-            eval-max-memory: 3072
+            eval-max-memory: 8192
             build-jobs: 2
           - system: aarch64-darwin
             runner: namespace-profile-system-darwin-arm64
             timeout-minutes: 240
             eval-workers: 1
-            eval-max-memory: 6144
+            eval-max-memory: 8192
             build-jobs: 2
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -57,7 +57,7 @@ jobs:
           NIMBUS_AUTH_TOKEN: ${{ secrets.NIMBUS_AUTH_TOKEN }}
         run: |
           results="$RUNNER_TEMP/build-results.json"
-          nimbus watch-exec --jobs 2 kclejeune nix-fast-build \
+          nimbus watch-exec --jobs 4 kclejeune nix-fast-build \
             --flake ".#cacheable.${{ matrix.system }}" \
             --no-nom \
             --skip-cached \
@@ -70,11 +70,11 @@ jobs:
           # Let Nimbus check their closures against the remote cache in one batch.
           paths=$(jq -r '[.results[] | select(.cacheStatus == "local") | .outputs[]] | unique[]' "$results")
           if [[ -n "$paths" ]]; then
-            nimbus push --jobs 2 --stdin kclejeune <<< "$paths"
+            nimbus push --jobs 4 --stdin kclejeune <<< "$paths"
           fi
 
       - name: Report memory pressure after build failure
-        if: failure() && matrix.system == 'x86_64-linux'
+        if: failure() && runner.os == 'Linux'
         run: |
           free -h
           sudo dmesg | grep -Ei 'out of memory|oom-kill|killed process' || true

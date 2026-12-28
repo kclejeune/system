@@ -84,11 +84,11 @@ The [build matrix](./.github/workflows/build.yml) uses dedicated Namespace
 profiles. The package updater shares the x86_64 Linux profile. Only jobs on
 `master` can publish cache volume changes. PRs can reuse those snapshots.
 
-| Namespace profile     | vCPU | RAM   | Cache volume |
-| --------------------- | ---- | ----- | ------------ |
-| `system-linux-amd64`  | 8    | 32 GB | 100 GB       |
-| `system-linux-arm64`  | 4    | 16 GB | 50 GB        |
-| `system-darwin-arm64` | 6    | 14 GB | 20 GB        |
+| Namespace profile     | vCPU | RAM   | Swap | Cache volume |
+| --------------------- | ---- | ----- | ---- | ------------ |
+| `system-linux-amd64`  | 8    | 32 GB | 8 GB | 100 GB       |
+| `system-linux-arm64`  | 8    | 32 GB | 8 GB | 50 GB        |
+| `system-darwin-arm64` | 6    | 14 GB | —    | 20 GB        |
 
 [Setup](./.github/actions/setup-nix/action.yml) caches `~/.cache/nix` everywhere
 and `/nix` on Linux. On macOS the installer manages its own APFS store.
