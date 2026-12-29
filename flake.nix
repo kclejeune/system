@@ -634,6 +634,28 @@
 
             iets = inputs.iets.packages.${prev.stdenv.hostPlatform.system}.default;
 
+            pythonPackagesExtensions = prev.pythonPackagesExtensions ++ [
+              # pyinfra 3.9.2 pins python-dateutil<3,>2 while nixpkgs has 4.0.0.
+              # Drop once nixpkgs relaxes the constraint or bumps pyinfra.
+              (_: pyprev: {
+                pyinfra =
+                  if pyprev.pyinfra.version == "3.9.2" then
+                    pyprev.pyinfra.overridePythonAttrs (old: {
+                      pythonRelaxDeps = (old.pythonRelaxDeps or [ ]) ++ [ "python-dateutil" ];
+                    })
+                  else
+                    pyprev.pyinfra;
+              })
+            ];
+
+            # The wheel's dist-info is named `cmakelang`, not `cmake-format`.
+            # Drop once nixpkgs fixes the pname or disables the metadata check.
+            cmake-format =
+              if prev.cmake-format.version == "0.6.13" then
+                prev.cmake-format.overrideAttrs { dontCheckPythonMetadata = true; }
+              else
+                prev.cmake-format;
+
             # Force every launch path (desktop entry, URL handler and shell) to
             # use the unlocked GNOME Keyring instead of Chromium's basic store.
             vscode =
