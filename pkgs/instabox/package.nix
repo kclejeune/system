@@ -20,13 +20,13 @@ let
 in
 stdenvNoCC.mkDerivation (finalAttrs: {
   pname = "instabox";
-  version = "0.8.906";
+  version = "0.8.940";
 
   # npm is upstream's release channel and bundles the native Go CLI for each
   # platform. Install it directly without the Node onboarding/skills installer.
   src = fetchurl {
     url = "https://registry.npmjs.org/instabox/-/instabox-${finalAttrs.version}.tgz";
-    hash = "sha256-q8VltfjRlO1WCWuJj3x/mAbk08GVequoBug+RZQ2whs=";
+    hash = "sha256-e6PIwp9aN6p9Ar1dvemODJjAgfIYbRxPu0TWC6DkJcc=";
   };
 
   strictDeps = true;
