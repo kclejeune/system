@@ -660,11 +660,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798498436,
-        "narHash": "sha256-tVn68eoTrlm0xCV76bc+J2v9yPHoQ9/HepT6TIRazO8=",
+        "lastModified": 1798661243,
+        "narHash": "sha256-dtweRMtSrbOaPN1xVNMWJQrZmUYTjpSnu8exrv5lXvA=",
         "owner": "kclejeune",
         "repo": "nimbus",
-        "rev": "2e2a22cc174f7faa9c5ef0a0bdd8afd4d20df0ab",
+        "rev": "8d395b09e261fcf3cf58dd9fd100441411dca408",
         "type": "github"
       },
       "original": {
