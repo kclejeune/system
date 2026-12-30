@@ -633,7 +633,7 @@ in
                 authorization_policy = "two_factor";
                 consent_mode = "implicit";
                 redirect_uris = [
-                  "https://sparkles.${config.site.lanDomain}/$/auth/oidc/callback"
+                  "https://sparkles.${config.site.lanDomain}/api/v1/auth/oidc/callback"
                 ];
                 scopes = [
                   "openid"
