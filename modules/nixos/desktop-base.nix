@@ -14,6 +14,7 @@ in
       lidSuspend = pkgs.writeShellApplication {
         name = "lid-suspend";
         runtimeInputs = [
+          pkgs.coreutils
           pkgs.gnugrep
           pkgs.systemd
         ];

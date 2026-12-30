@@ -21,6 +21,14 @@ _: {
       };
     };
 
+    # Silence keyd's "failed to set effective group" warning; upstream's unit
+    # drops CAP_SETGID and omits setgid from SystemCallFilter.
+    users.groups.keyd = { };
+    systemd.services.keyd.serviceConfig = {
+      CapabilityBoundingSet = [ "CAP_SETGID" ];
+      SystemCallFilter = [ "setgid" ];
+    };
+
     # keyd's uinput device looks like an external USB keyboard, so libinput
     # won't pair it with the touchpad for disable-while-typing. Only the
     # quirk below fixes that (udev ID_INPUT_KEYBOARD_INTEGRATION is ignored);

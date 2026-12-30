@@ -40,6 +40,10 @@ in
         clear_tty1
         trap clear_tty1 EXIT
 
+        # GTK4's Vulkan renderer segfaults in libvulkan_intel.so on output
+        # hotplug and leaks syncobj fds until EMFILE (~90-120s) on Intel Xe.
+        export GSK_RENDERER=gl
+
         # NOT `exec` — we need bash to outlive dbus-run-session so the
         # EXIT trap fires after cage returns. Without it the framebuffer
         # is left in whatever state cage left, and the kernel fbcon

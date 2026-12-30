@@ -84,10 +84,14 @@ _: {
           ];
         };
 
-        # User service: uxplay needs the graphical session and audio server.
+        # User service: scope to graphical-session.target so it never starts
+        # under greetd's user@997.service (where it squatted port 7000 and
+        # flooded journald on cage exit/crash).
         systemd.user.services.airplay = {
           description = "uxplay AirPlay receiver";
-          wantedBy = [ "default.target" ];
+          wantedBy = [ "graphical-session.target" ];
+          partOf = [ "graphical-session.target" ];
+          after = [ "graphical-session.target" ];
           serviceConfig = {
             Type = "simple";
             ExecStart = lib.escapeShellArgs (
