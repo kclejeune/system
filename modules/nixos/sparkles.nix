@@ -144,65 +144,69 @@
               mode = "0400";
             });
 
-        # The declared model configuration. Server admins can change role lists,
+        # The declared unified configuration. Server admins can change role lists,
         # budgets and model options at runtime (UI or `sparkles settings --global`);
         # the endpoints and key sources locked below stay with this file.
-        services.sparkles.models.settings = {
-          providers = {
-            anthropic =
-              (providerModels [
+        services.sparkles.config = {
+          version = 1;
+          auth = "/etc/sparkles/auth.toml";
+          models = {
+            providers = {
+              anthropic =
+                (providerModels [
+                  haiku
+                  sonnet
+                  opus
+                ])
+                // {
+                  kind = "anthropic";
+                  endpoint = "https://api.anthropic.com";
+                  apiKey.secret = "anthropic";
+                };
+              # Available for explicit per-dataset role overrides; Claude handles
+              # all default roles, so registering this provider makes no calls.
+              openai =
+                (providerModels [
+                  luna
+                  terra
+                  sol
+                ])
+                // {
+                  kind = "openai";
+                  endpoint = "https://api.openai.com/v1";
+                  apiKey.secret = "openai";
+                };
+            };
+            roles = {
+              draft = map modelRef [
                 haiku
                 sonnet
-                opus
-              ])
-              // {
-                kind = "anthropic";
-                endpoint = "https://api.anthropic.com";
-                apiKey.secret = "anthropic";
-              };
-            # Available for explicit per-dataset role overrides; Claude handles
-            # all default roles, so registering this provider makes no calls.
-            openai =
-              (providerModels [
-                luna
-                terra
-                sol
-              ])
-              // {
-                kind = "openai";
-                endpoint = "https://api.openai.com/v1";
-                apiKey.secret = "openai";
-              };
+              ];
+              repair = [ (modelRef sonnet) ];
+              summarize = map modelRef [
+                haiku
+                sonnet
+              ];
+              # Source-backed facts deserve stronger reasoning.
+              extract = [ (modelRef sonnet) ];
+              explain = map modelRef [
+                haiku
+                sonnet
+              ];
+              optimize = [ (modelRef sonnet) ];
+            };
           };
-          roles = {
-            draft = map modelRef [
-              haiku
-              sonnet
-            ];
-            repair = [ (modelRef sonnet) ];
-            summarize = map modelRef [
-              haiku
-              sonnet
-            ];
-            # Source-backed facts deserve stronger reasoning.
-            extract = [ (modelRef sonnet) ];
-            explain = map modelRef [
-              haiku
-              sonnet
-            ];
-            optimize = [ (modelRef sonnet) ];
-          };
-        };
 
-        # Runtime changes persist and override the declared values, except for
-        # locked fields. Keys stay on their sops files: a runtime key would be
-        # stored unencrypted in the data directory.
-        services.sparkles.settings.server.locked = [
-          "models.providers.anthropic.endpoint"
-          "models.providers.openai.endpoint"
-          "secrets.anthropic"
-          "secrets.openai"
-        ];
+          # Runtime changes persist and override the declared values, except for
+          # locked fields. Keys stay on their sops files: a runtime key would be
+          # stored unencrypted in the data directory.
+          settings.server.locked = [
+            "models.providers.anthropic.endpoint"
+            "models.providers.openai.endpoint"
+            "secrets.anthropic"
+            "secrets.openai"
+          ];
+        };
 
         # No secrets inside: a public client, and group -> role mappings.
         environment.etc."sparkles/auth.toml" = {
@@ -240,7 +244,6 @@
           listenAddress = "127.0.0.1";
           inherit port;
           inherit (cfg) datasets;
-          auth.configFile = "/etc/sparkles/auth.toml";
           mcp.enable = true;
           models.secrets = {
             anthropic.file = config.sops.secrets."sparkles/anthropic-api-key".path;
