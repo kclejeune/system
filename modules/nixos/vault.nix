@@ -33,21 +33,19 @@ _: {
 
       # slurp is created through the UI; declared settings apply once it exists,
       # and changes made in the UI override them until reset.
-      services.sparkles.settings.datasets.slurp.assistant = {
+      services.sparkles.config.settings.datasets.slurp.assistant = {
         enabled = true;
         ingest = true;
         send = "documents";
       };
       # Agent memory is named under https://kclj.io/sparkles/memory/, independent of
-      # the host that serves it. The urn: pattern keeps any graphs imported before
-      # the base moved. Consolidation proposes the facts that two sessions agree on
-      # as a branch to review, and retention then drops session graphs whose facts
-      # are all consolidated.
-      services.sparkles.settings.datasets.slurp.memory = {
+      # the host that serves it. Consolidation proposes the facts that two sessions
+      # agree on as a branch to review, and retention then drops session graphs whose
+      # facts are all consolidated.
+      services.sparkles.config.settings.datasets.slurp.memory = {
         imports.base = "https://kclj.io/sparkles/memory/import/";
         agentGraphs = [
           "https://kclj.io/sparkles/memory/import/*"
-          "urn:x-sparkles:import/*"
         ];
         consolidatedGraph = "https://kclj.io/sparkles/memory/consolidated";
         consolidation.every = "1d";
@@ -57,7 +55,7 @@ _: {
       # Prefixes for every dataset, completed in the query editor and `sparkles lsp`.
       # memory: and notes: avoid escaping the slashes of memory IRIs, and none of
       # them shadows the prefixes Sparkles reserves (mem:, sparkles:).
-      services.sparkles.settings.defaults.prefixes = {
+      services.sparkles.config.settings.defaults.prefixes = {
         kclj = "https://kclj.io/sparkles/";
         memory = "https://kclj.io/sparkles/memory/";
         notes = "https://kclj.io/sparkles/memory/notes/";
